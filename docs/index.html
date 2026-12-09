@@ -159,8 +159,11 @@ th{color:var(--mut);font-weight:400;font-size:13px}
 .thd{display:flex;align-items:center;gap:8px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));background:var(--pn);border-bottom:1px solid var(--ln);flex-wrap:wrap}
 .thd h3{font-size:18px;margin-right:auto}.thd button{min-height:40px;padding:0 12px;font-size:14px}
 .tbody{flex:1;display:flex;min-height:0}
-.tbd{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:6px}
-#tacsvg{width:100%;height:100%;max-height:100%;touch-action:manipulation}
+.tbd{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:6px;position:relative;overflow:hidden}
+.tzm{position:absolute;left:8px;top:8px;display:flex;gap:6px;z-index:2}.tzm button{width:40px;min-height:40px;padding:0;background:#f4f1dee6;color:#2a241a;border-color:#8a7a5a;font-weight:700;font-size:17px}
+#tacmenu{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:6px;max-width:94%;background:#163029f2;border:1px solid #f3e3b0;border-radius:12px;padding:8px;z-index:3;box-shadow:0 4px 16px #0008}
+#tacmenu.on{display:flex}#tacmenu b{width:100%;text-align:center;font-size:13px;color:#f3e3b0}#tacmenu button{min-height:40px;font-size:13px;padding:0 10px}#tacmenu .atk{background:var(--red);border-color:#e0574b;font-weight:700}#tacmenu .du{border-color:#e8a23a}
+#tacsvg{width:100%;height:100%;max-height:100%;touch-action:none;cursor:grab}
 #taci{width:300px;overflow:auto;padding:10px 12px;border-left:1px solid var(--ln);font-size:14px;line-height:1.5;padding-right:max(12px,env(safe-area-inset-right))}
 .tday{font:700 16px "Gowun Batang",serif;margin-bottom:6px}.tsum{margin:8px 0;font-size:13px}
 .tleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mut)}.tleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px}
@@ -171,7 +174,7 @@ th{color:var(--mut);font-weight:400;font-size:13px}
 @media (orientation:portrait){.tbody{flex-direction:column}#taci{width:auto;border-left:0;border-top:1px solid var(--ln);max-height:38dvh}}
 </style>
 <div id="tac" role="dialog" aria-modal="true" aria-label="전장"><div class="thd"><h3 id="tact">전장</h3><button id="tacwait">대기</button><button id="tacend" class="pri">아군 턴 종료</button><button id="tacauto">자동 진행</button><button id="tacflee">퇴각</button></div>
-<div class="tbody"><div class="tbd"><svg id="tacsvg" viewBox="0 0 210 150" preserveAspectRatio="xMidYMid meet"><defs>
+<div class="tbody"><div class="tbd"><div class="tzm"><button id="tzi" aria-label="전장 확대">+</button><button id="tzo" aria-label="전장 축소">−</button><button id="tzf" aria-label="전장 전체 보기" style="font-size:12px">전체</button></div><div id="tacmenu" role="menu"></div><svg id="tacsvg" viewBox="0 0 210 150" preserveAspectRatio="xMidYMid meet"><defs>
 <symbol id="ic-b" viewBox="0 0 10 10"><path d="M2.2 1.2L7.6 6.6M6.6 7.6L8.4 5.8M7.4 7.4L8.8 8.8" stroke="#f4efe2" stroke-width=".9" stroke-linecap="round"/><path d="M1 3.4Q1 1.6 3 1.2Q5 1.6 5 3.4Q5 6.4 3 7.6Q1 6.4 1 3.4Z" fill="#f4efe2" stroke="#1a120c" stroke-width=".4"/><path d="M3 2.2V6.4M1.9 3.6H4.1" stroke="#1a120c" stroke-width=".35"/></symbol>
 <symbol id="ic-g" viewBox="0 0 10 10"><path d="M3 1Q8.4 5 3 9" fill="none" stroke="#f4efe2" stroke-width=".9" stroke-linecap="round"/><path d="M3 1V9" stroke="#f4efe2" stroke-width=".35"/><path d="M1 5H8.6" stroke="#f4efe2" stroke-width=".55"/><path d="M8.6 5L7.4 4.2V5.8Z" fill="#f4efe2"/><path d="M1 5L1.8 4.3M1 5L1.8 5.7" stroke="#f4efe2" stroke-width=".4"/></symbol>
 <symbol id="ic-x" viewBox="0 0 10 10"><path d="M1.4 3.2Q5 1.4 8.6 3.2" fill="none" stroke="#f4efe2" stroke-width=".9" stroke-linecap="round"/><path d="M5 2.3V8.6" stroke="#f4efe2" stroke-width="1.1"/><rect x="3.9" y="6.4" width="2.2" height="2.4" rx=".4" fill="#f4efe2"/><path d="M1.4 3.2L5 4.6L8.6 3.2" fill="none" stroke="#f4efe2" stroke-width=".35"/><path d="M3.8 1.2H6.2M4.4 .6H5.6" stroke="#f4efe2" stroke-width=".45"/></symbol>
@@ -930,7 +933,7 @@ function tactical(P0){return new Promise(res=>{
   const castleTaken=()=>alive('D').every(u=>G[u.j][u.i]!=='c')&&alive('A').some(u=>G[u.j][u.i]==='c');
   function check(){if(!alive('D').length)return finish(true,'수비군이 모두 무너졌다');if(!alive('A').length)return finish(false,'공격군이 모두 무너졌다');if(turn==='A'&&castleTaken())return finish(true,'공격군이 성을 점령했다');return false}
   function finish(win,why){if(ended)return true;ended=true;log.push(why);const aLeft={b:0,g:0,x:0,k:0};U.filter(u=>u.side==='A').forEach(u=>aLeft[u.t==='r'||u.t==='q'?'b':u.t]+=u.tr+(u.fled||0));const sgLeft={r:0,c:0};U.forEach(u=>{if(u.t==='r')sgLeft.r+=Math.ceil((u.tr+(u.fled||0))/100);if(u.t==='q')sgLeft.c+=Math.ceil((u.tr+(u.fled||0))/100)});
-    $('tac').classList.remove('open');res({win,aLeft,sgLeft,foodLeft:foodA,wallLeft:wall/wallMax,dLeft:U.filter(u=>u.side==='D').reduce((s,u)=>s+u.tr+(u.fled||0),0),log});return true}
+    $('tacmenu').classList.remove('on');$('tac').classList.remove('open');res({win,aLeft,sgLeft,foodLeft:foodA,wallLeft:wall/wallMax,dLeft:U.filter(u=>u.side==='D').reduce((s,u)=>s+u.tr+(u.fled||0),0),log});return true}
   function startSide(s){U.filter(u=>u.side===s&&u.tr>0).forEach(u=>{if(!u.mvd)moAdd(u,2);u.bank=u.mvd?0:Math.min(MAXMP[u.t]-BASE[u.t],u.bank+1);u.mvd=false;u.done=false;u.left=undefined})}
   // 부대 접촉 일기토
   const duelable=(a,b)=>a.o&&b.o&&a.tr>0&&b.tr>0&&cheb(a.i,a.j,b.i,b.j)===1;
@@ -981,15 +984,35 @@ function tactical(P0){return new Promise(res=>{
       <rect x="${x+.9}" y="${y+1}" width=".7" height="7.4" fill="#00000077"/><rect x="${x+.9}" y="${y+1+7.4*(1-u.mo/100)}" width=".7" height="${(7.4*u.mo/100).toFixed(2)}" fill="${u.mo>60?'#7fd18b':u.mo>30?'#f0c94a':'#ff5a4a'}"/><rect x="${x+1.2}" y="${y+8.7}" width="7.6" height=".6" fill="#00000077"/><rect x="${x+1.2}" y="${y+8.7}" width="${(7.6*u.tr/u.tr0).toFixed(2)}" height=".6" fill="#f3e3b0"/></g>`}
     $('tacb').innerHTML=s;
     const duelT=sel&&!sel.done&&sel.o?U.filter(e=>e.side!==mine&&duelable(sel,e)):[],wallB=sel&&!sel.done&&canWall(sel);
-    const info=sel?`<b>${st(sel).n}</b> · ${TUN[sel.t]} ${fmt(sel.tr)}명 · 사기 ${sel.mo}<br>이동력 ${sel.left??mpOf(sel)} (기본 ${BASE[sel.t]}, 저축 ${sel.bank}, 최대 ${MAXMP[sel.t]}) · 지형 ${TER[G[sel.j][sel.i]][0]}${sel.o?`<br>무력 ${sel.o.w} 지력 ${sel.o.i} 통솔 ${sel.o.ls}`:''}`:'내 부대를 눌러 고르고, 파란 칸으로 이동한 뒤 빨간 테두리 적을 눌러 공격한다.';
+    const info=sel?`<b>${st(sel).n}</b> · ${TUN[sel.t]} ${fmt(sel.tr)}명 · 사기 ${sel.mo}<br>이동력 ${sel.left??mpOf(sel)} (기본 ${BASE[sel.t]}, 저축 ${sel.bank}, 최대 ${MAXMP[sel.t]}) · 지형 ${TER[G[sel.j][sel.i]][0]}${sel.o?`<br>무력 ${sel.o.w} 지력 ${sel.o.i} 통솔 ${sel.o.ls}`:''}`:'내 부대를 눌러 고르고 파란 칸으로 이동한다. 적이 공격 범위에 들어오면 아래에 행동 메뉴가 뜬다. 지도는 +/− 버튼, 두 손가락, 마우스 휠로 확대하고 끌어서 옮긴다.';
     $('taci').innerHTML=`<div class="tday">${day}턴 / ${TDAYS}턴 · ${turn===mine?'아군 차례':'적군 차례'}</div><div class="tsup">공격군 군량 ${fmt(foodA)} (턴당 -${useA()}) · 급료 턴당 금 ${payA()} (출발 성 금 ${fmt(P0.from.g)})<br>수비 성 식량 ${fmt(P0.to.f)} (턴당 -${useD()})</div><div class="twall">성벽 ${breached()?'<b style="color:#ff7a6a">무너짐</b>':`내구 ${fmt(wall)}/${fmt(wallMax)}`}<span><i style="width:${(100*wall/wallMax).toFixed(0)}%"></i></span></div><div>${info}</div>
       ${wallB?`<div class="tduel"><button data-wall="1">성벽 공격 (내구 ${fmt(wall)}/${fmt(wallMax)})</button></div>`:''}${duelT.length?`<div class="tduel">${duelT.map(e=>`<button data-duel="${e.id}">일기토 신청: ${e.o.n} (무력 ${e.o.w})</button>`).join('')}</div>`:''}<div class="tsum"><span style="color:${colA}">■</span> 공격 ${fmt(alive('A').reduce((s,u)=>s+u.tr,0))} (사기 ${avgMo('A')}) · <span style="color:${colD}">■</span> 수비 ${fmt(alive('D').reduce((s,u)=>s+u.tr,0))} (사기 ${avgMo('D')})</div>
       <div class="tleg">${['b','g','x','k','r','q'].map(t=>`<span><svg width="14" height="14" viewBox="0 0 10 10" style="vertical-align:-3px;background:#555;border-radius:2px"><use href="#ic-${t}"/></svg> ${TUN[t]}</span>`).join('')}</div><div class="tleg" style="margin-top:4px">${['p','f','m','r','d','c'].map(t=>`<span><i style="background:${TER[t][3]}"></i>${TER[t][0]}${t==='m'?' (이동 2)':t==='r'?' (이동력 모두)':''}</span>`).join('')}</div>
       <div class="tlog">${log.slice(-5).map(x=>`<p>${x}</p>`).join('')}</div>`;
-    $('tacwait').disabled=!sel||sel.done;}
+    $('tacwait').disabled=!sel||sel.done;
+    const M=$('tacmenu'),can=sel&&!sel.done&&turn===mine&&!tbusy,TT=can?targets(sel):[],DD=can&&sel.o?U.filter(e=>e.side!==mine&&duelable(sel,e)):[],WW=can&&canWall(sel);
+    if(can&&(TT.length||DD.length||WW)){M.innerHTML=`<b>${st(sel).n} 부대 · 행동 선택</b>${TT.map(e=>`<button class="atk" data-act="a:${e.id}">공격 → ${st(e).n} (${TUN[e.t]} ${fmt(e.tr)})</button>`).join('')}${DD.map(e=>`<button class="du" data-act="d:${e.id}">일기토 → ${e.o.n}</button>`).join('')}${WW?`<button data-act="w">성벽 공격</button>`:''}<button data-act="z">대기</button>`;M.classList.add('on')}
+    else M.classList.remove('on');}
   $('taci').onclick=e=>{const w=e.target.closest('[data-wall]');if(w&&sel&&!sel.done&&turn===mine&&!tbusy&&canWall(sel)){wallHit(sel);sel.done=true;sel=null;if(!check())draw();return}
     const b=e.target.closest('[data-duel]');if(!b||ended||turn!==mine||!sel)return;const t=U.find(x=>x.id===b.dataset.duel);if(t&&duelable(sel,t))playerDuel(sel,t)};
-  $('tacb').onclick=e=>{if(ended||turn!==mine||tbusy)return;const g=e.target.closest('[data-u]'),cell=e.target.closest('[data-c]');
+  $('tacmenu').onclick=e=>{const b=e.target.closest('[data-act]');if(!b||!sel||sel.done||turn!==mine||tbusy)return;const [k,id]=b.dataset.act.split(':'),t=id&&U.find(x=>x.id===id);
+    if(k==='a'&&t&&targets(sel).includes(t)){attack(sel,t);sel.done=true;sel=null;if(check())return;draw()}
+    else if(k==='d'&&t&&duelable(sel,t))playerDuel(sel,t);
+    else if(k==='w'&&canWall(sel)){wallHit(sel);sel.done=true;sel=null;if(!check())draw()}
+    else if(k==='z'){sel.done=true;sel=null;draw()}};
+  const TV={x:0,y:0,w:TW*10},TFW=TW*10,TFH=TH*10,svgE=$('tacsvg');let tdrag=0;const tp=new Map();
+  const tvh=()=>TV.w*TFH/TFW;function tApply(){const h=tvh();TV.x=Math.max(0,Math.min(TFW-TV.w,TV.x));TV.y=Math.max(0,Math.min(TFH-h,TV.y));svgE.setAttribute('viewBox',`${TV.x.toFixed(1)} ${TV.y.toFixed(1)} ${TV.w.toFixed(1)} ${h.toFixed(1)}`)}
+  function tZoom(f,fx=.5,fy=.5){const h=tvh(),ux=TV.x+fx*TV.w,uy=TV.y+fy*h;TV.w=Math.max(TFW/4,Math.min(TFW,TV.w*f));TV.x=ux-fx*TV.w;TV.y=uy-fy*tvh();tApply()}
+  const rel=(e)=>{const r=svgE.getBoundingClientRect(),sc=Math.min(r.width/TV.w,r.height/tvh()),ox=(r.width-TV.w*sc)/2,oy=(r.height-tvh()*sc)/2;return[(e.clientX-r.left-ox)/(TV.w*sc),(e.clientY-r.top-oy)/(tvh()*sc),sc]};
+  svgE.onpointerdown=e=>{tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tp.size===1)tdrag=0};
+  svgE.onpointermove=e=>{if(!tp.has(e.pointerId))return;const pv=tp.get(e.pointerId);
+    if(tp.size===1){const dx=e.clientX-pv.x,dy=e.clientY-pv.y;tdrag+=Math.abs(dx)+Math.abs(dy);if(tdrag>6&&TV.w<TFW){const sc=rel(e)[2];TV.x-=dx/sc;TV.y-=dy/sc;tApply()}tp.set(e.pointerId,{x:e.clientX,y:e.clientY})}
+    else if(tp.size===2){const [a,b]=[...tp.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);tp.set(e.pointerId,{x:e.clientX,y:e.clientY});const [c,d]=[...tp.values()],d1=Math.hypot(c.x-d.x,c.y-d.y);tdrag+=20;if(d0&&d1){const m={clientX:(c.x+d.x)/2,clientY:(c.y+d.y)/2},[fx,fy]=rel(m);tZoom(d0/d1,Math.max(0,Math.min(1,fx)),Math.max(0,Math.min(1,fy)))}}};
+  const tup=e=>tp.delete(e.pointerId);svgE.onpointerup=tup;svgE.onpointercancel=tup;svgE.onpointerleave=tup;
+  svgE.onwheel=e=>{e.preventDefault();const [fx,fy]=rel(e);tZoom(e.deltaY>0?1.15:1/1.15,Math.max(0,Math.min(1,fx)),Math.max(0,Math.min(1,fy)))};
+  $('tzi').onclick=()=>{if(sel){const fx=(sel.i*10+5-TV.x)/TV.w,fy=(sel.j*10+5-TV.y)/tvh();tZoom(1/1.4,Math.max(0,Math.min(1,fx)),Math.max(0,Math.min(1,fy)))}else tZoom(1/1.4)};$('tzo').onclick=()=>tZoom(1.4);$('tzf').onclick=()=>{TV.x=0;TV.y=0;TV.w=TFW;tApply()};
+  tApply();
+  $('tacb').onclick=e=>{if(tdrag>6)return;if(ended||turn!==mine||tbusy)return;const g=e.target.closest('[data-u]'),cell=e.target.closest('[data-c]');
     if(g){const u=U.find(x=>x.id===g.dataset.u);if(u.side===mine){if(!u.done){sel=u}draw();return}
       if(sel&&!sel.done&&targets(sel).includes(u)){attack(sel,u);sel.done=true;sel=null;if(check())return;draw()}return}
     if(cell&&sel&&!sel.done){const [i,j]=cell.dataset.c.split(',').map(Number);if(reachU(sel).has(i+','+j)){moveTo(sel,i,j);if(!targets(sel).length&&sel.left<=0)sel.done=true;draw()}}};
