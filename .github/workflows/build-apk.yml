@@ -21,7 +21,7 @@ jobs:
           npm ci
           npx cap add android
           cp -r android-res/* android/app/src/main/res/
-          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
           npx cap sync android
       - name: APK 빌드
         working-directory: android

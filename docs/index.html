@@ -64,6 +64,12 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 @keyframes pul{50%{stroke-opacity:.25}}
 #panel{flex:1 1 50%;overflow:auto;padding:14px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
 @media(min-width:900px){main{flex-direction:row}#mapw{flex:1.4}#panel{flex:1;max-width:480px;border-left:1px solid var(--ln)}}
+/* 가로 화면 (휴대폰을 눕혔을 때): 지도 왼쪽, 명령판 오른쪽 */
+@media (orientation:landscape) and (min-width:560px){main{flex-direction:row}#mapw{flex:1.3;min-height:0}#panel{flex:1;max-width:440px;border-left:1px solid var(--ln);padding:10px;padding-right:max(10px,env(safe-area-inset-right))}
+ .top{padding:4px 12px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));flex-wrap:nowrap}.seal{width:32px;height:32px;font-size:14px}.res{order:0;width:auto;margin-left:auto;justify-content:flex-end}.tbtn{margin-left:0}
+ #panel .ch h2{font-size:22px}#panel .st{grid-template-columns:repeat(4,minmax(0,1fr))}#panel .st div{padding:4px 7px}
+ #sh{align-items:center}.card{border-radius:16px;max-height:94dvh;max-width:640px}.zm{left:max(10px,env(safe-area-inset-left));right:auto}}
+@media (orientation:landscape) and (max-height:430px){.dt span{display:none}#panel .st{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:6px}#panel .st small{font-size:11px}#panel .st b{font-size:13px}#panel .ch{margin-bottom:4px}#panel .ch+.hint{display:none}#panel .lab{margin:4px 0}.top button{min-height:38px}#panel .cmds{grid-template-columns:repeat(4,minmax(0,1fr))}#panel .cmds button{min-height:40px}}
 .ch{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .ch h2{font-size:26px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--pn2);font-size:13px}
