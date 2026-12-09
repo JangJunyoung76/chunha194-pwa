@@ -161,7 +161,12 @@ th{color:var(--mut);font-weight:400;font-size:13px}
 @media (orientation:portrait){.tbody{flex-direction:column}#taci{width:auto;border-left:0;border-top:1px solid var(--ln);max-height:38dvh}}
 </style>
 <div id="tac" role="dialog" aria-modal="true" aria-label="전장"><div class="thd"><h3 id="tact">전장</h3><button id="tacwait">대기</button><button id="tacend" class="pri">아군 턴 종료</button><button id="tacauto">자동 진행</button><button id="tacflee">퇴각</button></div>
-<div class="tbody"><div class="tbd"><svg id="tacsvg" viewBox="0 0 140 100" preserveAspectRatio="xMidYMid meet"><g id="tacb"></g></svg></div><div id="taci"></div></div></div>
+<div class="tbody"><div class="tbd"><svg id="tacsvg" viewBox="0 0 210 150" preserveAspectRatio="xMidYMid meet"><defs>
+<symbol id="ic-b" viewBox="0 0 10 10"><path d="M2.2 1.2L7.6 6.6M6.6 7.6L8.4 5.8M7.4 7.4L8.8 8.8" stroke="#f4efe2" stroke-width=".9" stroke-linecap="round"/><path d="M1 3.4Q1 1.6 3 1.2Q5 1.6 5 3.4Q5 6.4 3 7.6Q1 6.4 1 3.4Z" fill="#f4efe2" stroke="#1a120c" stroke-width=".4"/><path d="M3 2.2V6.4M1.9 3.6H4.1" stroke="#1a120c" stroke-width=".35"/></symbol>
+<symbol id="ic-g" viewBox="0 0 10 10"><path d="M3 1Q8.4 5 3 9" fill="none" stroke="#f4efe2" stroke-width=".9" stroke-linecap="round"/><path d="M3 1V9" stroke="#f4efe2" stroke-width=".35"/><path d="M1 5H8.6" stroke="#f4efe2" stroke-width=".55"/><path d="M8.6 5L7.4 4.2V5.8Z" fill="#f4efe2"/><path d="M1 5L1.8 4.3M1 5L1.8 5.7" stroke="#f4efe2" stroke-width=".4"/></symbol>
+<symbol id="ic-x" viewBox="0 0 10 10"><path d="M1.4 3.2Q5 1.4 8.6 3.2" fill="none" stroke="#f4efe2" stroke-width=".9" stroke-linecap="round"/><path d="M5 2.3V8.6" stroke="#f4efe2" stroke-width="1.1"/><rect x="3.9" y="6.4" width="2.2" height="2.4" rx=".4" fill="#f4efe2"/><path d="M1.4 3.2L5 4.6L8.6 3.2" fill="none" stroke="#f4efe2" stroke-width=".35"/><path d="M3.8 1.2H6.2M4.4 .6H5.6" stroke="#f4efe2" stroke-width=".45"/></symbol>
+<symbol id="ic-k" viewBox="0 0 10 10"><path d="M2.4 8.8L3.4 5.6Q2.6 4.2 3.8 2.6Q4.6 1.4 6.2 1.2L6.8 .6L7 1.6Q8.6 2.6 8.8 4.2L8 4.8L6.8 4.2Q6.2 5 6.4 6.4L7.2 8.8Z" fill="#f4efe2" stroke="#1a120c" stroke-width=".35" stroke-linejoin="round"/><circle cx="6.4" cy="2.8" r=".35" fill="#1a120c"/><path d="M4 2.4Q3.2 3.6 3.6 5.2" stroke="#1a120c" stroke-width=".35" fill="none"/></symbol>
+</defs><g id="tacb"></g></svg></div><div id="taci"></div></div></div>
 <div id="sh" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 
@@ -846,7 +851,7 @@ function capture(to,L,army,t,tr,log){
 
 /* ---------- 전장(전술 전투) ---------- */
 const BASE={b:2,g:2,x:2,k:5},MAXMP={b:5,g:4,x:4,k:8},TUN={b:'보병',g:'궁병',x:'연노',k:'기병'},TGL={b:'보',g:'궁',x:'노',k:'기'};
-const TW=14,TH=10,TCS=3.2,TDAYS=15;
+const TW=21,TH=15,TCS=2.4,TDAYS=15;
 const TER={p:['평야',1,1,'#cfdca0'],f:['숲',1,.85,'#86a96c'],m:['산',2,.75,'#b4966a'],r:['강',99,1.1,'#72aacb'],s:['바다',0,1,'#5f8fb0'],d:['사막',1,1,'#e6d29a'],c:['성',1,1,'#d9c79c']};
 let TGEO=null;
 function tgeo(){if(TGEO)return TGEO;const pp=a=>a.map(([lo,la])=>P(lo,la));
@@ -942,14 +947,16 @@ function tactical(P0){return new Promise(res=>{
       if(t==='c')s+=`<path d="M${i*10+1} ${j*10+9}V${j*10+3}h2v-1.5h1.5v1.5h3v-1.5h1.5v1.5h1V${j*10+9}Z" fill="#b9a374" stroke="#5a4a30" stroke-width=".5" pointer-events="none"/>`;
       const k=i+','+j;if(R.has(k)&&!sel.done&&sel.left!==0)s+=`<rect x="${i*10+.6}" y="${j*10+.6}" width="8.8" height="8.8" fill="#3d7fd1" opacity=".33" pointer-events="none"/>`}
     for(const u of U.filter(u=>u.tr>0)){const c=u.side==='A'?colA:colD,x=u.i*10,y=u.j*10,me=u.side===mine,tgt=T.includes(u);
-      s+=`<g data-u="${u.id}"><rect x="${x+1}" y="${y+1}" width="8" height="8" rx="1.5" fill="${c}" stroke="${u===sel?'#fff':tgt?'#ff3b30':'#1a120c'}" stroke-width="${u===sel||tgt?1.2:.6}" opacity="${me&&u.done?.55:1}"/>
-      <text x="${x+5}" y="${y+6.3}" text-anchor="middle" style="font:700 4.6px Noto Sans KR,sans-serif;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:.6px">${TGL[u.t]}</text>
-      <rect x="${x+1.5}" y="${y+7.6}" width="7" height=".9" fill="#00000066"/><rect x="${x+1.5}" y="${y+7.6}" width="${(7*u.tr/u.tr0).toFixed(2)}" height=".9" fill="#f3e3b0"/></g>`}
+      const nm=u.o?u.o.n:TUN[u.t]+'대';
+      s+=`<g data-u="${u.id}"><rect x="${x+.5}" y="${y+.5}" width="9" height="9" rx="1.4" fill="${c}" stroke="${u===sel?'#fff':tgt?'#ff3b30':'#1a120c'}" stroke-width="${u===sel||tgt?1.1:.5}" opacity="${me&&u.done?.55:1}"/>
+      <use href="#ic-${u.t}" x="${x+2.6}" y="${y+.8}" width="4.8" height="4.8"/>
+      <text x="${x+5}" y="${y+8.2}" text-anchor="middle" ${nm.length>3?'textLength="8.4" lengthAdjust="spacingAndGlyphs" ':''}style="font:700 ${nm.length>3?2.6:nm.length>2?2.9:3.2}px Noto Sans KR,sans-serif;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:.45px">${nm}</text>
+      <rect x="${x+1.2}" y="${y+8.7}" width="7.6" height=".6" fill="#00000077"/><rect x="${x+1.2}" y="${y+8.7}" width="${(7.6*u.tr/u.tr0).toFixed(2)}" height=".6" fill="#f3e3b0"/></g>`}
     $('tacb').innerHTML=s;
     const info=sel?`<b>${st(sel).n}</b> · ${TUN[sel.t]} ${fmt(sel.tr)}명<br>이동력 ${sel.left??mpOf(sel)} (기본 ${BASE[sel.t]}, 저축 ${sel.bank}, 최대 ${MAXMP[sel.t]}) · 지형 ${TER[G[sel.j][sel.i]][0]}${sel.o?`<br>무력 ${sel.o.w} 지력 ${sel.o.i} 통솔 ${sel.o.ls}`:''}`:'내 부대를 눌러 고르고, 파란 칸으로 이동한 뒤 빨간 테두리 적을 눌러 공격한다.';
     $('taci').innerHTML=`<div class="tday">${day}일째 / ${TDAYS}일 · ${turn===mine?'아군 차례':'적군 차례'}</div><div>${info}</div>
       <div class="tsum"><span style="color:${colA}">■</span> 공격 ${fmt(alive('A').reduce((s,u)=>s+u.tr,0))} · <span style="color:${colD}">■</span> 수비 ${fmt(alive('D').reduce((s,u)=>s+u.tr,0))}</div>
-      <div class="tleg">${['p','f','m','r','d','c'].map(t=>`<span><i style="background:${TER[t][3]}"></i>${TER[t][0]}${t==='m'?' (이동 2)':t==='r'?' (이동력 모두)':''}</span>`).join('')}</div>
+      <div class="tleg">${['b','g','x','k'].map(t=>`<span><svg width="14" height="14" viewBox="0 0 10 10" style="vertical-align:-3px;background:#555;border-radius:2px"><use href="#ic-${t}"/></svg> ${TUN[t]}</span>`).join('')}</div><div class="tleg" style="margin-top:4px">${['p','f','m','r','d','c'].map(t=>`<span><i style="background:${TER[t][3]}"></i>${TER[t][0]}${t==='m'?' (이동 2)':t==='r'?' (이동력 모두)':''}</span>`).join('')}</div>
       <div class="tlog">${log.slice(-5).map(x=>`<p>${x}</p>`).join('')}</div>`;
     $('tacwait').disabled=!sel||sel.done;}
   $('tacb').onclick=e=>{if(ended||turn!==mine)return;const g=e.target.closest('[data-u]'),cell=e.target.closest('[data-c]');
