@@ -20,7 +20,7 @@
    PICTURE: 30개 성을 길로 잇는 중원 지도, 세력색 성채와 강
    COLOUR/TYPE: 먹빛 녹색 칠기, 비단색 지도, 주홍 인장 / Gowun Batang + Noto Sans KR
    LAYOUT: 폰 세로는 정보줄-지도-명령판, 900px 이상은 지도 좌, 명령판 우 */
-:root{color-scheme:dark;--bg:#10231f;--pn:#163029;--pn2:#1e3f37;--ln:#2d564b;--ink:#eef0e8;--mut:#a6b8ad;--map:#e8dcbc;--red:#c8372d;--ok:#7fc79a}
+:root{color-scheme:dark;--gold:#c9a54a;--bg:#10231f;--pn:#163029;--pn2:#1e3f37;--ln:#2d564b;--ink:#eef0e8;--mut:#a6b8ad;--map:#e8dcbc;--red:#c8372d;--ok:#7fc79a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
@@ -87,13 +87,14 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .mpv{font-size:13px;white-space:nowrap}
 #panel .st div:has(.mpv){grid-column:span 2}
 .mhead{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 6px;font-family:'Gowun Batang',serif;font-size:18px;letter-spacing:.3em;color:var(--ink)}
-.mhead::before,.mhead::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold,#c9a54a))}.mhead::after{background:linear-gradient(90deg,var(--gold,#c9a54a),transparent)}
+.mhead::before,.mhead::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--ln))}.mhead::after{background:linear-gradient(90deg,var(--ln),transparent)}
 .cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.cats button{min-height:46px;font-family:'Gowun Batang',serif;font-size:19px;font-weight:700;letter-spacing:.15em;background:linear-gradient(#2c3d6b,#1d2a50);border:2px solid #b8913d;color:#f4ecd6;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+.cats button{min-height:46px;font-family:'Gowun Batang',serif;font-size:18px;font-weight:700;letter-spacing:.15em;background:linear-gradient(var(--pn2),var(--pn));border:1px solid var(--ln);border-left:3px solid var(--gold);color:var(--ink);border-radius:10px}
+.cats button:hover{border-color:var(--gold)}
 .cats button:active{filter:brightness(1.25)}
-.subh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.subh b{font-family:'Gowun Batang',serif;font-size:18px}.subh .back{min-height:36px;padding:0 12px}
+.subh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.subh b{font-family:'Gowun Batang',serif;font-size:18px;color:var(--gold);letter-spacing:.1em}.subh .back{min-height:36px;padding:0 12px}
 .cmds.sub{margin-top:0}
-.rest{width:100%;margin-top:10px;min-height:50px;font-family:'Gowun Batang',serif;font-size:19px;letter-spacing:.2em;background:linear-gradient(#7a2a24,#5a1c18);border:2px solid #b8913d;color:#f4ecd6;border-radius:8px}.rest small{letter-spacing:0;font-size:12px;opacity:.8;margin-left:8px;font-family:inherit}
+.rest{width:100%;margin-top:10px;min-height:46px;font-family:'Gowun Batang',serif;font-size:18px;font-weight:700;letter-spacing:.2em;background:rgba(200,55,45,.14);border:1px solid var(--red);color:#f3c2bc;border-radius:10px}.rest:hover{background:rgba(200,55,45,.26)}.rest small{letter-spacing:0;font-size:12px;opacity:.85;margin-left:8px;font-family:'Noto Sans KR',sans-serif;font-weight:400}
 .tlist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;font-size:13px}.tlist b{display:block;margin-bottom:3px}.tli{display:block;width:100%;text-align:left;min-height:0;padding:3px 6px;margin-bottom:3px;font-size:13px;border-radius:6px}.tli span{color:var(--mut);font-size:12px}.tli.on{outline:2px solid #fff}
 .frows{display:flex;flex-direction:column;gap:6px;margin:6px 0}.frow{background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:6px 8px}.frow.foff{opacity:.55}
 .frow .fh{display:flex;justify-content:flex-start;align-items:center;gap:8px;margin:0 0 4px;min-height:36px;flex-wrap:wrap}.frow .fh b{font-size:15px}.frow .fh small{margin-left:auto}.frow .fh small{color:var(--mut);font-size:12px}.frow .fh img,.frow .fh svg{width:30px;height:30px;border-radius:6px}
