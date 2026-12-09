@@ -527,7 +527,7 @@ $('map').addEventListener('wheel',e=>{e.preventDefault();const r=$('map').getBou
 $('zi').onclick=()=>zoomAt(1/1.3);$('zo').onclick=()=>zoomAt(1.3);$('zh').onclick=()=>{if(sel)centerOn(sel)};
 
 /* ---------- 패널 ---------- */
-const CMDS=[['fa','개간','금 50'],['co','상업','금 50'],['df','성벽','금 60'],['con','징병','금'],['tra','훈련','무료'],['alm','시혜','식량 200'],['srch','탐색','인재·자금'],['mov','이동','장수·물자'],['atk','출진','공격'],['dip','외교','타 세력'],['rew','포상','금 100·충성'],['hire','등용','타국 장수'],['ship','조선','금 60·선박'],['xbw','연노 제작','삼국 전용'],['siege','공성병기','충차·투석기']];
+const CMDS=[['fa','개간','금 50'],['co','상업','금 50'],['df','성벽','금 60'],['con','징병','금'],['tra','훈련','무료'],['alm','시혜','식량 200'],['srch','탐색','인재·자금'],['mov','이동','장수·물자'],['atk','출진','공격'],['dip','외교','타 세력'],['rew','포상','최대 10명'],['hire','등용','타국 장수'],['ship','조선','금 60·선박'],['xbw','연노 제작','삼국 전용'],['siege','공성병기','충차·투석기']];
 const seen=l=>!l||l===S.pl||!!(S.spy&&S.spy[l]>0)||!!(S.rel&&S.rel[l]&&S.rel[l].ally);
 const relOf=l=>S.rel[l]||(S.rel[l]={v:40,ally:false,truce:0});
 const relTag=l=>{if(!l||l===S.pl)return'';const r=relOf(l);return `<span class="tag">우호 ${r.v}</span>${r.ally?'<span class="tag al">동맹</span>':''}${r.truce>0?`<span class="tag tr">정전 ${r.truce}개월</span>`:''}`};
@@ -688,9 +688,16 @@ function cmd(k){
         $('sgi').textContent=`금 ${fmt((+$('sgn').value||0)*SGC[k2][1])} · 보유 충차 ${c.rm||0}대, 투석기 ${c.ct||0}대. 정치와 지력이 높을수록 한 번에 많이 만든다.`});}
   else if(k==='xbw'){if(!XBC.includes(c.n))return toast('연노는 고구려 국내성, 백제 위례성, 신라 금성에서만 만들 수 있다');if(c.g<80)return toast('금이 부족하다');c.g-=80;const v=Math.round((o.i+o.p)*1.5+rnd(40,90));c.xb+=v;done(`${o.n}: 연노 ${fmt(v)}개 제작 (보유 ${fmt(c.xb)})`)}
   else if(k==='ship'){if(!adj(c.n).some(n=>isRiv(c.n,n)))return toast('강에 닿은 성에서만 배를 만들 수 있다');if(c.g<60)return toast('금이 부족하다');c.g-=60;const v=Math.round(o.p/15+o.ls/20+rnd(3,6));c.bt+=v;done(`${o.n}: 선박 ${v}척 건조 (보유 ${c.bt}척)`)}
-  else if(k==='rew'){const ts=offsIn(c).filter(x=>S.lords[x.l].ruler!==x.n);if(!ts.length)return toast('포상할 신하가 없다');if(c.g<100)return toast('금이 부족하다');
-    sheet(`포상 · ${o.n}`,`<label for="rw">포상할 신하</label><select id="rw">${ts.sort((a,b)=>a.loy-b.loy).map(x=>`<option value="${x.n}">${x.n} · 충성 ${x.loy}</option>`).join('')}</select>`+slider('rg','하사할 금',Math.min(c.g,500),50,100),'포상',()=>{
-      const t=S.offs.find(x=>x.n===$('rw').value),g=+$('rg').value;if(g<50)return toast('50 이상');c.g-=g;const v=Math.max(1,Math.round(g/12*(0.6+o.ch/200)*(t.loy>90?.4:1)));t.loy=Math.min(100,t.loy+v);closeSheet();done(`${t.n}: 충성 +${v} (${t.loy})`)});}
+  else if(k==='rew'){const ts=offsIn(c).filter(x=>S.lords[x.l].ruler!==x.n);if(!ts.length)return toast('포상할 신하가 없다');if(c.g<50)return toast('금이 부족하다');
+    const lst=ts.sort((a,b)=>a.loy-b.loy),pre=lst.filter(x=>x.loy<90).slice(0,Math.min(10,Math.max(1,Math.floor(c.g/100))));
+    const gain=(t,g)=>Math.max(1,Math.round(g/12*(0.6+o.ch/200)*(t.loy>90?.4:1)));
+    sheet(`포상 · ${o.n} (매력 ${o.ch})`,`<label>포상할 신하 (최대 10명 · 충성 낮은 순)</label><div class="ckl">${lst.map(x=>`<label><input type="checkbox" class="rwc" value="${x.n}" ${pre.includes(x)?'checked':''}>${x.n} · 충성 ${x.loy}</label>`).join('')}</div>`+slider('rwg','1인당 하사할 금',Math.min(c.g,500),50,100)+`<p class="hint" id="rwi"></p>`,'포상',()=>{
+      const sel=[...document.querySelectorAll('.rwc:checked')].map(x=>S.offs.find(y=>y.n===x.value)),g=+$('rwg').value;
+      if(!sel.length)return toast('신하를 고르라');if(sel.length>10)return toast('한 번에 10명까지');if(g<50)return toast('1인당 50 이상');if(g*sel.length>c.g)return toast(`금이 부족하다 (필요 ${fmt(g*sel.length)})`);
+      c.g-=g*sel.length;const r=sel.map(t=>{const v=gain(t,g);t.loy=Math.min(100,t.loy+v);return `${t.n} +${v}(${t.loy})`});closeSheet();S.log.push(`포상(${o.n}): ${r.join(', ')}`);done(`${sel.length}명 포상 · 금 ${fmt(g*sel.length)} · ${r.join(', ')}`)},
+      ()=>{const bx=[...document.querySelectorAll('.rwc')],ck=bx.filter(x=>x.checked);bx.forEach(x=>{x.disabled=!x.checked&&ck.length>=10});const g=+$('rwg').value,n=ck.length;
+        const ts2=ck.map(x=>S.offs.find(y=>y.n===x.value));$('rwi').innerHTML=`${n}/10명 선택 · 총 금 <b style="color:${g*n>c.g?'var(--red)':'inherit'}">${fmt(g*n)}</b> / 보유 ${fmt(c.g)}${n?` · 예상 충성 ${ts2.map(t=>`${t.n} +${gain(t,g)}`).join(', ')}`:''}`});
+    if(onIn)onIn();$('sh').querySelectorAll('.rwc').forEach(x=>x.addEventListener('change',()=>onIn&&onIn()));}
   else if(k==='hire'){
     const all=S.offs.filter(x=>x.l&&x.l!==S.pl&&!x.dead&&S.lords[x.l]&&S.lords[x.l].alive&&S.lords[x.l].ruler!==x.n&&seen(x.l));
     const ts=all.filter(x=>x.loy<70).sort((a,b)=>a.loy-b.loy);
