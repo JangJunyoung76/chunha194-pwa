@@ -233,15 +233,16 @@ const isRiv=(a,b)=>RIVER.has([a,b].sort().join('|')),BOAT=100;
 const BOATS={'양양':60,'강릉':50,'수춘':30,'건업':40,'오':40,'회계':30,'장사':30,'강주':30,'하비':20,'진현':10,'낙양':15,'업':15,'복양':20,'임치':20,'남피':15,'안읍':10,'장안':10,'진류':10,'완':10,'낙랑':15,'위례성':15,'국내성':10,'양평':10};
 const NORTH=['무위','운중','북평','양평','남피','국내성','진양'],SOUTH=['건업','오','회계','장사','교지','임읍','강주','번우','강릉'];
 const uRatio=n=>NORTH.includes(n)?[.4,.2,.4]:SOUTH.includes(n)?[.6,.35,.05]:[.6,.25,.15];
-const usum=u=>u.b+u.g+u.k;
-function fixU(c){if(c.bt==null)c.bt=BOATS[c.n]||0;if(c.bw==null){const r=uRatio(c.n);c.bw=Math.max(c.ug||0,Math.round(c.t*r[1]));c.hs=Math.max(c.uk||0,Math.round(c.t*r[2]))}if(c.ub!=null){delete c.ub;delete c.ug;delete c.uk}c.bw=Math.max(0,c.bw);c.hs=Math.max(0,c.hs)}
-const defComp=c=>{fixU(c);const g=Math.min(c.bw,Math.round(c.t*0.4)),k=Math.min(c.hs,Math.round(c.t*0.3));return{b:c.t-g-k,g,k}};
-function autoComp(c,n){fixU(c);const g=Math.min(c.bw,Math.round(n*0.35)),k=Math.min(c.hs,Math.round(n*0.3));return{b:n-g-k,g,k}}
-function takeU(c,u){c.t-=usum(u);c.bw-=u.g;c.hs-=u.k}
-function addU(c,u){c.t+=usum(u);c.bw+=u.g;c.hs+=u.k}
-const scaleU=(u,r)=>{const g=Math.floor(u.g*r),k=Math.floor(u.k*r),t=Math.round(usum(u)*r);return{b:Math.max(0,t-g-k),g,k}};
-const umult=(X,Y,w)=>{const sx=Math.max(1,usum(X)),sy=Math.max(1,usum(Y));let m=0;for(const x in X)for(const y in Y)m+=X[x]/sx*Y[y]/sy*MU[x][y]*(w[x]||1);return m||1};
-const ushort=u=>`보${(u.b/1000).toFixed(1)}k 궁${(u.g/1000).toFixed(1)}k 기${(u.k/1000).toFixed(1)}k`;
+const usum=u=>u.b+u.g+u.k+(u.x||0);
+const XBC=['국내성','위례성','금성'],XB0={'국내성':600,'위례성':500,'금성':500},XBP=1.4; // 연노: 삼국에서만 생산, 궁병 힘 1.4배
+function fixU(c){if(c.bt==null)c.bt=BOATS[c.n]||0;if(c.bw==null){const r=uRatio(c.n);c.bw=Math.max(c.ug||0,Math.round(c.t*r[1]));c.hs=Math.max(c.uk||0,Math.round(c.t*r[2]))}if(c.ub!=null){delete c.ub;delete c.ug;delete c.uk}if(c.xb==null)c.xb=XB0[c.n]||0;c.bw=Math.max(0,c.bw);c.hs=Math.max(0,c.hs);c.xb=Math.max(0,c.xb)}
+const defComp=c=>{fixU(c);const x=Math.min(c.xb,Math.round(c.t*0.4)),g=Math.min(c.bw,Math.round(c.t*0.4)-x),k=Math.min(c.hs,Math.round(c.t*0.3));return{b:c.t-g-k-x,g,k,x}};
+function autoComp(c,n){fixU(c);const x=Math.min(c.xb,Math.round(n*0.35)),g=Math.min(c.bw,Math.round(n*0.35)-x),k=Math.min(c.hs,Math.round(n*0.3));return{b:n-g-k-x,g,k,x}}
+function takeU(c,u){c.t-=usum(u);c.bw-=u.g;c.hs-=u.k;c.xb-=u.x||0}
+function addU(c,u){c.t+=usum(u);c.bw+=u.g;c.hs+=u.k;c.xb+=u.x||0}
+const scaleU=(u,r)=>{const g=Math.floor(u.g*r),k=Math.floor(u.k*r),x=Math.floor((u.x||0)*r),t=Math.round(usum(u)*r);return{b:Math.max(0,t-g-k-x),g,k,x}};
+const umult=(X,Y,w)=>{const sx=Math.max(1,usum(X)),sy=Math.max(1,usum(Y)),T=t=>t==='x'?'g':t;let m=0;for(const x in X)for(const y in Y)m+=(X[x]||0)/sx*(Y[y]||0)/sy*MU[T(x)][T(y)]*(w[T(x)]||1)*(x==='x'?XBP:1);return m||1};
+const ushort=u=>`보${(u.b/1000).toFixed(1)}k 궁${(u.g/1000).toFixed(1)}k${u.x?` 연노${(u.x/1000).toFixed(1)}k`:''} 기${(u.k/1000).toFixed(1)}k`;
 const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)));
 function addStats(o,lord){const h=hsh(o.n),x=XS[o.n];
   if(o.ch==null)o.ch=x?x[0]:cl(o.p*.45+o.i*.25+o.w*.2+(h%15)-2,10,95);
@@ -511,7 +512,7 @@ $('map').addEventListener('wheel',e=>{e.preventDefault();const r=$('map').getBou
 $('zi').onclick=()=>zoomAt(1/1.3);$('zo').onclick=()=>zoomAt(1.3);$('zh').onclick=()=>{if(sel)centerOn(sel)};
 
 /* ---------- 패널 ---------- */
-const CMDS=[['fa','개간','금 50'],['co','상업','금 50'],['df','성벽','금 60'],['con','징병','금'],['tra','훈련','무료'],['alm','시혜','식량 200'],['srch','탐색','인재·자금'],['mov','이동','장수·물자'],['atk','출진','공격'],['dip','외교','타 세력'],['rew','포상','금 100·충성'],['ship','조선','금 60·선박']];
+const CMDS=[['fa','개간','금 50'],['co','상업','금 50'],['df','성벽','금 60'],['con','징병','금'],['tra','훈련','무료'],['alm','시혜','식량 200'],['srch','탐색','인재·자금'],['mov','이동','장수·물자'],['atk','출진','공격'],['dip','외교','타 세력'],['rew','포상','금 100·충성'],['ship','조선','금 60·선박'],['xbw','연노 제작','삼국 전용']];
 const relOf=l=>S.rel[l]||(S.rel[l]={v:40,ally:false,truce:0});
 const relTag=l=>{if(!l||l===S.pl)return'';const r=relOf(l);return `<span class="tag">우호 ${r.v}</span>${r.ally?'<span class="tag al">동맹</span>':''}${r.truce>0?`<span class="tag tr">정전 ${r.truce}개월</span>`:''}`};
 const peace=l=>l&&l!==S.pl&&(relOf(l).ally||relOf(l).truce>0);
@@ -527,7 +528,7 @@ function ask(title,body,btns){return new Promise(res=>{
 function panel(){
   const c=C(sel),mine=c.o===S.pl,os=sortOffs(offsIn(c));
   if(mine&&(!actor||!os.find(o=>o.n===actor&&!o.done))){const a=os.find(o=>!o.done);actor=a?a.n:null}
-  const st=[['인구',fpop(c.pop)],['세율',c.tax+'%'],['월 세수',fmt(taxOf(c))],['금',fmt(c.g)],['식량',fmt(c.f)],['병력',fmt(c.t)],['활',fmt(c.bw)],['말',fmt(c.hs)],['선박',`${c.bt}척`],['무기',fmt(c.wp)],['훈련',c.tr],['농업',c.fa],['상업',c.co],['성벽',c.df],['민심',c.lo]];
+  const st=[['인구',fpop(c.pop)],['세율',c.tax+'%'],['월 세수',fmt(taxOf(c))],['금',fmt(c.g)],['식량',fmt(c.f)],['병력',fmt(c.t)],['활',fmt(c.bw)],['말',fmt(c.hs)],...(c.xb||XBC.includes(c.n)?[['연노',fmt(c.xb)]]:[]),['선박',`${c.bt}척`],['무기',fmt(c.wp)],['훈련',c.tr],['농업',c.fa],['상업',c.co],['성벽',c.df],['민심',c.lo]];
   const fr=free(c.n);
   let h=`<div class="ch"><h2>${c.n}</h2><span class="chip"><i class="dot" style="background:${lcol(c.o)}"></i>${lname(c.o)}</span>${relTag(c.o)}</div>${ANC[c.n]?`<p class="hint" style="margin:-4px 0 10px">내력: ${ANC[c.n]}</p>`:''}
   <div class="st">${st.map(([k,v])=>`<div><small>${k}</small><b>${typeof v==='number'?fmt(v):v}</b></div>`).join('')}</div>
@@ -549,11 +550,11 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function spark(i){const hs=S.mk.hist;if(hs.length<2)return '';const v=hs.map(x=>x[i]),mn=Math.min(...v,.8),mx=Math.max(...v,1.2),W=120,H=28;
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block"><path d="M${v.map((y,k)=>`${(k/(v.length-1)*W).toFixed(1)} ${(H-2-(y-mn)/(mx-mn)*(H-4)).toFixed(1)}`).join('L')}" fill="none" stroke="#f3e3b0" stroke-width="1.6"/></svg>`}
 function movSheet(o,c,ds){fixU(c);
-  sheet(`이동 · ${o.n}`,`<label for="ds">목적지</label><select id="ds">${ds.map(n=>`<option value="${n}">${n}${isRiv(c.n,n)?' (강 건너 · 선박 필요)':''}</option>`).join('')}</select>`+slider('mt','병사',c.t,100,0)+slider('mbw','활',c.bw,50,0)+slider('mhs','말',c.hs,50,0)+slider('mbt','함께 보낼 선박',c.bt,1,0)+slider('mw','무기',c.wp,50,0)+slider('mg','금',c.g,10,0)+slider('mf','식량',c.f,50,0)+`<p class="hint" id="mvi"></p>`,'이동',()=>{
+  sheet(`이동 · ${o.n}`,`<label for="ds">목적지</label><select id="ds">${ds.map(n=>`<option value="${n}">${n}${isRiv(c.n,n)?' (강 건너 · 선박 필요)':''}</option>`).join('')}</select>`+slider('mt','병사',c.t,100,0)+slider('mbw','활',c.bw,50,0)+slider('mhs','말',c.hs,50,0)+(c.xb?slider('mxb','연노',c.xb,50,0):'')+slider('mbt','함께 보낼 선박',c.bt,1,0)+slider('mw','무기',c.wp,50,0)+slider('mg','금',c.g,10,0)+slider('mf','식량',c.f,50,0)+`<p class="hint" id="mvi"></p>`,'이동',()=>{
     const d=C($('ds').value),t=+$('mt').value,need=isRiv(c.n,d.n)?Math.ceil(t/BOAT):0;
     if(need>c.bt)return toast(`강을 건너려면 선박 ${need}척이 필요하다 (보유 ${c.bt}척)`);
     fixU(d);if(t){d.tr=Math.round((d.tr*d.t+c.tr*t)/(d.t+t));c.t-=t;d.t+=t}
-    const mv=[['bw','mbw'],['hs','mhs'],['bt','mbt'],['wp','mw'],['g','mg'],['f','mf']];mv.forEach(([k,id])=>{const q=+$(id).value;c[k]-=q;d[k]+=q});
+    const mv=[['bw','mbw'],['hs','mhs'],...($('mxb')?[['xb','mxb']]:[]),['bt','mbt'],['wp','mw'],['g','mg'],['f','mf']];mv.forEach(([k,id])=>{const q=+$(id).value;c[k]-=q;d[k]+=q});
     o.c=d.n;o.done=true;closeSheet();sel=d.n;actor=null;toast(`${o.n} → ${d.n} 이동`);render();save(true)},
     ()=>{const d=$('ds').value,t=+$('mt').value,r=isRiv(c.n,d);$('mvi').textContent=r?`강을 건넌다: 병사 ${fmt(t)}명에 선박 ${Math.ceil(t/BOAT)}척 필요 (보유 ${c.bt}척, 1척에 ${BOAT}명)`:'육로로 이동한다.'});
 }
@@ -578,7 +579,7 @@ function market(c){
   const m=S.mk,tr=i=>{const hs=m.hist;if(hs.length<2)return '';const d=hs[hs.length-1][i]-hs[hs.length-2][i];return d>0.01?' ▲':d<-0.01?' ▼':' –'};
   const rows=[['쌀 100섬',price('r'),price('r',1),0],['무기 100자루',price('w'),price('w',1),2],['활 100개',price('b'),price('b',1),2],['말 100필',price('h'),price('h',1),3],['금값 (지수)',Math.round(m.g*100),'',1]];
   sheet(`상인 · ${c.n}`,`<table><tr><th>품목</th><th>살 때</th><th>팔 때</th><th>최근 24개월</th></tr>${rows.map(([n,b,sv,i])=>`<tr><td>${n}${tr(i)}</td><td>${b}${i===1?'':' 금'}</td><td>${sv}${sv?' 금':''}</td><td>${spark(i)}</td></tr>`).join('')}</table>
-    <p class="hint">금값이 오르면 같은 금으로 더 많은 물건을 산다. 쌀은 수확기(7~9월)에 싸고 봄에 비싸며, 전쟁이 잦으면 무기값이 오른다.</p>
+    <p class="hint">금값이 오르면 같은 금으로 더 많은 물건을 산다. 연노는 삼국의 비밀 무기라 상인이 다루지 않는다. 쌀은 수확기(7~9월)에 싸고 봄에 비싸며, 전쟁이 잦으면 무기값이 오른다.</p>
     <label for="mi">거래</label><select id="mi"><option value="br">쌀 사기</option><option value="sr">쌀 팔기</option><option value="bw">무기 사기</option><option value="sw">무기 팔기</option><option value="bb">활 사기</option><option value="sb">활 팔기</option><option value="bh">말 사기</option><option value="sh">말 팔기</option></select>
     <div id="mx"></div><p class="hint" id="mq"></p>`,'거래',()=>{
       const a=$('mi').value,q=+$('mq2').value;if(!q)return toast('수량을 정하라');const it=a[1],u=price(it,a[0]==='s'),cost=Math.round(q/100*u),RK={r:'f',w:'wp',b:'bw',h:'hs'}[it],IX={r:'r',w:'w',b:'w',h:'h'}[it],dv={r:400000,w:100000,b:100000,h:60000}[it];
@@ -644,10 +645,10 @@ function cmd(k){
   else if(k==='atk'){const all=adj(c.n).filter(n=>C(n).o!==S.pl),ts=all.filter(n=>!peace(C(n).o));
     if(!ts.length)return toast(all.length?'동맹·정전 중인 세력은 공격할 수 없다':'인접한 적 성이 없다');if(c.t<500)return toast('병력이 500명 이상 필요하다');
     const subs=sortOffs(offsIn(c).filter(x=>!x.done&&x!==o));
-    fixU(c);const cap=o.ls*120;sheet(`출진 · 총대장 ${o.n} (무력 ${o.w} 통솔 ${o.ls})`,`<label for="tg">공격 목표</label><select id="tg">${ts.map(n=>`<option value="${n}">${n} · ${lname(C(n).o)} · ${fmt(C(n).t)}명${isRiv(c.n,n)?' · 강 건너':''}</option>`).join('')}</select>`+slider('ab','보병',c.t,100,Math.max(0,Math.floor((Math.min(c.t,cap)*0.8-Math.min(c.bw,cap*0.25)-Math.min(c.hs,cap*0.2))/100)*100))+slider('ag',`궁병 (활 ${fmt(c.bw)}개 한도)`,Math.min(c.t,Math.floor(c.bw/100)*100),100,Math.floor(Math.min(c.bw,cap*0.25)/100)*100)+slider('ak',`기병 (말 ${fmt(c.hs)}필 한도)`,Math.min(c.t,Math.floor(c.hs/100)*100),100,Math.floor(Math.min(c.hs,cap*0.2)/100)*100)+
+    fixU(c);const cap=o.ls*120;sheet(`출진 · 총대장 ${o.n} (무력 ${o.w} 통솔 ${o.ls})`,`<label for="tg">공격 목표</label><select id="tg">${ts.map(n=>`<option value="${n}">${n} · ${lname(C(n).o)} · ${fmt(C(n).t)}명${isRiv(c.n,n)?' · 강 건너':''}</option>`).join('')}</select>`+slider('ab','보병',c.t,100,Math.max(0,Math.floor((Math.min(c.t,cap)*0.8-Math.min(c.bw,cap*0.25)-Math.min(c.hs,cap*0.2))/100)*100))+slider('ag',`궁병 · 일반 활 (${fmt(c.bw)}개 한도)`,Math.min(c.t,Math.floor(c.bw/100)*100),100,Math.floor(Math.min(c.bw,Math.max(0,cap*0.25-c.xb))/100)*100)+(c.xb>=100?slider('ax',`궁병 · 연노 (${fmt(c.xb)}개 한도, 힘 1.4배)`,Math.min(c.t,Math.floor(c.xb/100)*100),100,Math.floor(Math.min(c.xb,cap*0.25)/100)*100):'')+slider('ak',`기병 (말 ${fmt(c.hs)}필 한도)`,Math.min(c.t,Math.floor(c.hs/100)*100),100,Math.floor(Math.min(c.hs,cap*0.2)/100)*100)+
       (subs.length?`<label>부장 (함께 출진, 일기토 출전 가능)</label><div class="ckl">${subs.map(x=>`<label><input type="checkbox" class="sub" value="${x.n}">${x.n} ${x.w}·${x.i}</label>`).join('')}</div>`:'')+
       `<label for="dq">일기토</label><select id="dq"><option value="1">적장에게 일기토를 신청한다</option><option value="0">신청하지 않는다</option></select><p class="hint" id="ai"></p>`,'출진',async()=>{
-      const u={b:+$('ab').value,g:+$('ag').value,k:+$('ak').value},t=usum(u),tg0=C($('tg').value);if(t<500)return toast('500명 이상 필요');if(t>cap)return toast(`통솔 한도 ${fmt(cap)}명을 넘는다`);if(t>c.t)return toast(`성의 병사 ${fmt(c.t)}명보다 많다`);if(u.g>c.bw)return toast('활이 모자라다');if(u.k>c.hs)return toast('말이 모자라다');if(c.f<Math.ceil(t/10))return toast('군량이 부족하다');
+      const u={b:+$('ab').value,g:+$('ag').value,k:+$('ak').value,x:$('ax')?+$('ax').value:0},t=usum(u),tg0=C($('tg').value);if(t<500)return toast('500명 이상 필요');if(t>cap)return toast(`통솔 한도 ${fmt(cap)}명을 넘는다`);if(t>c.t)return toast(`성의 병사 ${fmt(c.t)}명보다 많다`);if(u.g>c.bw)return toast('활이 모자라다');if(u.k>c.hs)return toast('말이 모자라다');if(u.x>c.xb)return toast('연노가 모자라다');if(c.f<Math.ceil(t/10))return toast('군량이 부족하다');
       if(isRiv(c.n,tg0.n)&&Math.ceil(t/BOAT)>c.bt)return toast(`강을 건너려면 선박 ${Math.ceil(t/BOAT)}척이 필요하다 (보유 ${c.bt}척)`);
       const army=[o,...[...$('sh').querySelectorAll('.sub:checked')].map(e=>S.offs.find(x=>x.n===e.value))],tg=C($('tg').value),dq=$('dq').value==='1';
       closeSheet();busy=true;const r=await battle(c,tg,army,u,{duel:dq});busy=false;
@@ -655,7 +656,8 @@ function cmd(k){
       render();save(true);
       sheet(r.win?`${tg.n} 함락`:`${tg.n} 공략 실패`,`<div class="log">${r.log.map(x=>`<p>${x}</p>`).join('')}<p class="${r.win?'win':'lose'}">${r.win?'성을 차지했다!':'군을 물렸다.'}</p></div>`);
       checkEnd();},
-      ()=>{const t=+$('ab').value+ +$('ag').value+ +$('ak').value,tg=C($('tg').value),d=offsIn(tg).sort((a,b)=>b.w-a.w)[0],rv=isRiv(c.n,tg.n);fixU(tg);$('ai').textContent=`합계 ${fmt(t)}명 / 성의 병사 ${fmt(c.t)}명 · 통솔 한도 ${fmt(cap)}명${t>Math.min(cap,c.t)?' (초과!)':''} · 군량 ${fmt(Math.ceil(t/10))} (보유 ${fmt(c.f)})${rv?` · 강 건너: 선박 ${Math.ceil(t/BOAT)}척 필요 (보유 ${c.bt})`:''} · 적 예상 ${ushort(defComp(tg))}, 성벽 ${tg.df} · 적장 ${d?`${d.n} 무력 ${d.w}`:'없음'}${APT[o.n]?` · ${j(o.n,'은','는')} ${UN[APT[o.n]]}에 능하다`:''}`});}
+      ()=>{const t=+$('ab').value+ +$('ag').value+ +$('ak').value+($('ax')?+$('ax').value:0),tg=C($('tg').value),d=offsIn(tg).sort((a,b)=>b.w-a.w)[0],rv=isRiv(c.n,tg.n);fixU(tg);$('ai').textContent=`합계 ${fmt(t)}명 / 성의 병사 ${fmt(c.t)}명 · 통솔 한도 ${fmt(cap)}명${t>Math.min(cap,c.t)?' (초과!)':''} · 군량 ${fmt(Math.ceil(t/10))} (보유 ${fmt(c.f)})${rv?` · 강 건너: 선박 ${Math.ceil(t/BOAT)}척 필요 (보유 ${c.bt})`:''} · 적 예상 ${ushort(defComp(tg))}, 성벽 ${tg.df} · 적장 ${d?`${d.n} 무력 ${d.w}`:'없음'}${APT[o.n]?` · ${j(o.n,'은','는')} ${UN[APT[o.n]]}에 능하다`:''}`});}
+  else if(k==='xbw'){if(!XBC.includes(c.n))return toast('연노는 고구려 국내성, 백제 위례성, 신라 금성에서만 만들 수 있다');if(c.g<80)return toast('금이 부족하다');c.g-=80;const v=Math.round((o.i+o.p)*1.5+rnd(40,90));c.xb+=v;done(`${o.n}: 연노 ${fmt(v)}개 제작 (보유 ${fmt(c.xb)})`)}
   else if(k==='ship'){if(!adj(c.n).some(n=>isRiv(c.n,n)))return toast('강에 닿은 성에서만 배를 만들 수 있다');if(c.g<60)return toast('금이 부족하다');c.g-=60;const v=Math.round(o.p/15+o.ls/20+rnd(3,6));c.bt+=v;done(`${o.n}: 선박 ${v}척 건조 (보유 ${c.bt}척)`)}
   else if(k==='rew'){const ts=offsIn(c).filter(x=>S.lords[x.l].ruler!==x.n);if(!ts.length)return toast('포상할 신하가 없다');if(c.g<100)return toast('금이 부족하다');
     sheet(`포상 · ${o.n}`,`<label for="rw">포상할 신하</label><select id="rw">${ts.sort((a,b)=>a.loy-b.loy).map(x=>`<option value="${x.n}">${x.n} · 충성 ${x.loy}</option>`).join('')}</select>`+slider('rg','하사할 금',Math.min(c.g,500),50,100),'포상',()=>{
@@ -791,7 +793,7 @@ async function battle(from,to,army,tq,opt={}){
   D.w=dl?dl.w:35;D.i=dl?dl.i:35;D.ls=ds.length?Math.max(...ds.map(x=>x.ls)):35;const als=Math.max(ld.ls||35,...army.map(x=>x.ls));
   const ti=Math.max(ld.i,...army.map(x=>x.i));
   const apA=APT[ld.n],apD=dl&&APT[dl.n];
-  const mA=umult(ac,dc,{k:.85})*(apA?1+0.15*ac[apA]/Math.max(1,troops):1)*(riv?0.9:1),mD=umult(dc,ac,{g:1.15})*(apD?1+0.15*dc[apD]/Math.max(1,D.t):1);
+  const mA=umult(ac,dc,{k:.85})*(apA?1+0.15*(ac[apA]+(apA==='g'?ac.x||0:0))/Math.max(1,troops):1)*(riv?0.9:1),mD=umult(dc,ac,{g:1.15})*(apD?1+0.15*(dc[apD]+(apD==='g'?dc.x||0:0))/Math.max(1,D.t):1);
   if(mA>1.08)log.push('병종 상성이 공격군에 유리하다');else if(mD>1.12)log.push('병종 상성이 수비군에 유리하다');
   for(let r=1;r<=8;r++){
     let tac=1;if(Math.random()<Math.max(0.05,(ti-D.i+30)/220)){tac=1.6;log.push(`${r}합: 공격군의 계략이 적중했다`)}
@@ -807,7 +809,7 @@ async function battle(from,to,army,tq,opt={}){
   army.forEach(x=>{if(x.l&&S.lords[x.l].ruler!==x.n)x.loy=cl(x.loy+(win?3:-2),0,100)});
   const wpL=Math.round(A.wp*A.t/troops);
   const left=scaleU(ac,A.t/Math.max(1,troops));
-  if(win){const loot=Math.round(to.wp*0.3);const lb=Math.round(to.bw*0.3),lh=Math.round(to.hs*0.3);capture(to,atkL,army,usum(left),A.tr,log);to.bw=left.g+lb;to.hs=left.k+lh;if(lb||lh)log.push(`활 ${fmt(lb)}, 말 ${fmt(lh)}을 노획했다`);to.wp=wpL+loot;if(loot)log.push(`무기 ${fmt(loot)}자루를 노획했다`)}else{addU(from,left);from.wp+=wpL;{const r=D.t/Math.max(1,D.t0);to.bw-=dc.g-Math.round(dc.g*r);to.hs-=dc.k-Math.round(dc.k*r)}to.t=D.t;fixU(to);to.wp=Math.round(to.wp*D.t/Math.max(1,D.t0))}
+  if(win){const loot=Math.round(to.wp*0.3);const lb=Math.round(to.bw*0.3),lh=Math.round(to.hs*0.3),lx=Math.round((to.xb||0)*0.3);capture(to,atkL,army,usum(left),A.tr,log);to.bw=left.g+lb;to.hs=left.k+lh;to.xb=(left.x||0)+lx;if(lb||lh||lx)log.push(`활 ${fmt(lb)}${lx?`, 연노 ${fmt(lx)}`:''}, 말 ${fmt(lh)}을 노획했다`);to.wp=wpL+loot;if(loot)log.push(`무기 ${fmt(loot)}자루를 노획했다`)}else{addU(from,left);from.wp+=wpL;{const r=D.t/Math.max(1,D.t0);to.bw-=dc.g-Math.round(dc.g*r);to.hs-=dc.k-Math.round(dc.k*r);to.xb-=dc.x-Math.round(dc.x*r)}to.t=D.t;fixU(to);to.wp=Math.round(to.wp*D.t/Math.max(1,D.t0))}
   return{win,log};
 }
 function capture(to,L,army,t,tr,log){
@@ -854,7 +856,7 @@ async function endTurn(){
   try{await ai()}finally{busy=false}
   let harvest=0,starve=[];
   for(const c of Object.values(S.cities)){if(!c.o)continue;const k=0.5+c.lo/200;
-    fixU(c);if(NORTH.includes(c.n))c.hs+=rnd(60,160);
+    fixU(c);if(NORTH.includes(c.n))c.hs+=rnd(60,160);if(XBC.includes(c.n))c.xb+=rnd(20,60)+(c.o&&c.o!==S.pl&&c.g>200?rnd(60,120):0);
     if(c.o!==S.pl)c.tax=c.g<150?25:20;
     c.g+=taxOf(c);c.f-=Math.round(c.t/100);
     if(c.tax>30)c.lo=Math.max(0,c.lo-Math.ceil((c.tax-30)/10));else if(c.tax<15&&Math.random()<0.6)c.lo=Math.min(100,c.lo+1);
@@ -945,7 +947,7 @@ function menu(){
 function roster(){const all=S.offs.filter(o=>o.l===S.pl&&!o.dead),os=osort?sortOffs(all):[...all].sort((a,b)=>(b.w+b.i+b.p)-(a.w+a.i+a.p));
   sheet(`장수 목록 · ${os.length}명`,`${sortBar()}<div class="ros">${os.map(o=>`<div>${face(o,64)}<span><b>${o.n}</b><small>무력 ${o.w} · 지력 ${o.i} · 정치 ${o.p}</small><small>매력 ${o.ch} · 통솔 ${o.ls} · 충성 ${S.lords[o.l].ruler===o.n?'군주':o.loy}</small><small>${o.c}${itemsOf(o).length?' · '+itemsOf(o).map(x=>x[0]).join(', '):''}</small></span></div>`).join('')}</div><p class="hint">초상은 옛 기록의 인상착의와 나라별 복식을 바탕으로, 비단에 먹선과 옛 안료로 그린 고대 초상화 양식을 흉내 낸 자체 그림입니다.</p>`);
   $('sh').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{setSort(b.dataset.sort);roster()})}
-function help(){sheet('규칙',`<p>장수 한 명은 한 달에 명령 하나. 개간은 7월 수확을, 상업은 매달 금 수입을 늘린다. 민심이 높을수록 수입이 커진다.</p><p>출진은 출진 병력의 1/10만큼 군량이 든다. 전투는 병력, 훈련도, 장수의 무력(피해)과 지력(계략), 수비 측 성벽으로 결정된다. 가끔 일기토가 벌어진다.</p><p>외교: 사신으로 친선(금), 동맹, 정전, 원군 요청, 항복 권고, 동맹 파기를 할 수 있다. 동맹·정전 중에는 서로 공격하지 않는다. 공격하면 그 세력의 우호가 떨어진다.</p><p>일기토: 출진 때 신청하거나 적이 걸어온다. 수동이면 매 합 공격·강타·방어·필살을 고른다(공격은 강타를, 강타는 방어를, 방어는 공격을 이긴다). 지면 그쪽 병사 사기가 크게 떨어지고, 장수가 사로잡힐 수도 있다.</p><p>병종: 보병·궁병·기병. 보병은 기병에, 궁병은 보병에, 기병은 궁병에 강하다(1.3배, 반대는 0.8배). 성을 칠 때 기병은 힘이 15% 줄고, 성을 지키는 궁병은 15% 강해진다. 기병 적성 장수(마초·여포·조운 등), 궁병 적성(황충·하후연 등), 보병 적성(관우·장비 등)이 그 병종을 이끌면 더 강하다. 성에는 병사로만 있고, 출진할 때 병종을 편성한다. 궁병은 성의 활 수, 기병은 말 수만큼만 편성할 수 있고 나머지는 보병이 된다. 활과 말은 상인에게서 사고, 북방 성(무위·운중·북평·양평·남피·국내성·진양)에서는 매달 말이 늘어난다. 싸우다 죽은 궁병·기병만큼 활과 말도 잃고, 성을 함락하면 그 성의 활·말 30%를 노획한다. 수비군은 활·말이 있는 만큼 궁병(최대 40%)과 기병(최대 30%)으로 싸운다.</p><p>강과 선박: 지도에서 파란 점선과 배 표시가 있는 길은 강을 건너는 길이다. 선박 1척에 100명이 타므로, 건너는 병력만큼 선박이 있어야 이동·출진할 수 있다(배는 출발 성에 남는다). 강을 건너 공격하면 상륙전이라 힘이 10% 준다. 강에 닿은 성에서 '조선'으로 배를 만든다.</p><p>보물: 무기·명마·서적·보물을 가진 장수는 능력치가 오른다. 숨겨진 보물은 그 성에서 '탐색'으로 찾고, '보물 관리'로 다른 장수에게 줄 수 있다(받은 장수 충성 +10, 빼앗긴 장수 -8). 장수가 다른 세력으로 가면 보물도 함께 간다.</p><p>상인과 무기: 상업 250 이상인 성에서 쌀과 무기를 사고판다(파는 값은 사는 값의 85%). 쌀값·무기값·금값은 매달 변한다. 금값이 오르면 물건이 싸지고, 쌀은 수확기에 싸지며, 전쟁이 잦으면 무기가 비싸진다. 병사 수에 비해 무기가 모자라면 전투력이 최대 25% 떨어지고, 넉넉하면 최대 10% 오른다. 출진하면 무기를 들고 나가고, 성을 함락하면 무기 일부를 노획한다.</p><p>인구와 세금: 월 세수 = 인구 ÷ 1만 × 세율/20 × (0.5 + 상업/1000) × (0.5 + 민심/200). 세율이 30%를 넘으면 민심이 매달 떨어지고 인구가 줄며, 15% 아래면 민심이 오르고 인구가 빨리 는다. 징병한 병사는 인구에서 빠지고, 한 번에 인구의 8%까지만 뽑을 수 있다. 성이 함락되면 인구가 5% 준다.</p><p>능력치: 무력(전투 피해·일기토), 지력(계략·외교), 정치(내정), 매력(등용·시혜·외교·새 신하의 충성), 통솔(이끌 수 있는 병력 = 통솔×120명, 전투 피해, 훈련), 충성(40 아래로 떨어지면 다른 세력으로 가거나 재야로 떠날 수 있다. 포상으로 올리고, 군주의 매력이 높으면 저절로 오른다. 사로잡은 적장은 충성이 낮을수록 투항한다).</p><p>탐색으로 재야 인재를 찾아 등용할 수 있다. 정치·지력이 높은 장수가 유리하다.</p>`)}
+function help(){sheet('규칙',`<p>장수 한 명은 한 달에 명령 하나. 개간은 7월 수확을, 상업은 매달 금 수입을 늘린다. 민심이 높을수록 수입이 커진다.</p><p>출진은 출진 병력의 1/10만큼 군량이 든다. 전투는 병력, 훈련도, 장수의 무력(피해)과 지력(계략), 수비 측 성벽으로 결정된다. 가끔 일기토가 벌어진다.</p><p>외교: 사신으로 친선(금), 동맹, 정전, 원군 요청, 항복 권고, 동맹 파기를 할 수 있다. 동맹·정전 중에는 서로 공격하지 않는다. 공격하면 그 세력의 우호가 떨어진다.</p><p>일기토: 출진 때 신청하거나 적이 걸어온다. 수동이면 매 합 공격·강타·방어·필살을 고른다(공격은 강타를, 강타는 방어를, 방어는 공격을 이긴다). 지면 그쪽 병사 사기가 크게 떨어지고, 장수가 사로잡힐 수도 있다.</p><p>병종: 보병·궁병·기병. 보병은 기병에, 궁병은 보병에, 기병은 궁병에 강하다(1.3배, 반대는 0.8배). 성을 칠 때 기병은 힘이 15% 줄고, 성을 지키는 궁병은 15% 강해진다. 기병 적성 장수(마초·여포·조운 등), 궁병 적성(황충·하후연 등), 보병 적성(관우·장비 등)이 그 병종을 이끌면 더 강하다. 성에는 병사로만 있고, 출진할 때 병종을 편성한다. 활은 일반 활과 연노 두 가지다. 연노(잇달아 쏘는 쇠뇌)를 든 궁병은 일반 궁병보다 1.4배 강하며, 연노는 고구려 국내성·백제 위례성·신라 금성에서만 만든다('연노 제작' 명령, 매달 조금씩 저절로도 늘어난다). 상인은 연노를 팔지 않으니 그 성들을 차지하거나 성을 함락해 노획해야 한다. 궁병은 성의 활 수, 기병은 말 수만큼만 편성할 수 있고 나머지는 보병이 된다. 활과 말은 상인에게서 사고, 북방 성(무위·운중·북평·양평·남피·국내성·진양)에서는 매달 말이 늘어난다. 싸우다 죽은 궁병·기병만큼 활과 말도 잃고, 성을 함락하면 그 성의 활·말 30%를 노획한다. 수비군은 활·말이 있는 만큼 궁병(최대 40%)과 기병(최대 30%)으로 싸운다.</p><p>강과 선박: 지도에서 파란 점선과 배 표시가 있는 길은 강을 건너는 길이다. 선박 1척에 100명이 타므로, 건너는 병력만큼 선박이 있어야 이동·출진할 수 있다(배는 출발 성에 남는다). 강을 건너 공격하면 상륙전이라 힘이 10% 준다. 강에 닿은 성에서 '조선'으로 배를 만든다.</p><p>보물: 무기·명마·서적·보물을 가진 장수는 능력치가 오른다. 숨겨진 보물은 그 성에서 '탐색'으로 찾고, '보물 관리'로 다른 장수에게 줄 수 있다(받은 장수 충성 +10, 빼앗긴 장수 -8). 장수가 다른 세력으로 가면 보물도 함께 간다.</p><p>상인과 무기: 상업 250 이상인 성에서 쌀과 무기를 사고판다(파는 값은 사는 값의 85%). 쌀값·무기값·금값은 매달 변한다. 금값이 오르면 물건이 싸지고, 쌀은 수확기에 싸지며, 전쟁이 잦으면 무기가 비싸진다. 병사 수에 비해 무기가 모자라면 전투력이 최대 25% 떨어지고, 넉넉하면 최대 10% 오른다. 출진하면 무기를 들고 나가고, 성을 함락하면 무기 일부를 노획한다.</p><p>인구와 세금: 월 세수 = 인구 ÷ 1만 × 세율/20 × (0.5 + 상업/1000) × (0.5 + 민심/200). 세율이 30%를 넘으면 민심이 매달 떨어지고 인구가 줄며, 15% 아래면 민심이 오르고 인구가 빨리 는다. 징병한 병사는 인구에서 빠지고, 한 번에 인구의 8%까지만 뽑을 수 있다. 성이 함락되면 인구가 5% 준다.</p><p>능력치: 무력(전투 피해·일기토), 지력(계략·외교), 정치(내정), 매력(등용·시혜·외교·새 신하의 충성), 통솔(이끌 수 있는 병력 = 통솔×120명, 전투 피해, 훈련), 충성(40 아래로 떨어지면 다른 세력으로 가거나 재야로 떠날 수 있다. 포상으로 올리고, 군주의 매력이 높으면 저절로 오른다. 사로잡은 적장은 충성이 낮을수록 투항한다).</p><p>탐색으로 재야 인재를 찾아 등용할 수 있다. 정치·지력이 높은 장수가 유리하다.</p>`)}
 function startScreen(){
   const has=!!store.get()||[...SLOTS,...AUTOS].some(([k])=>kv.get(k));
   sheet('천하쟁패 194 · 군주 선택',`<p class="hint">194년 군웅할거. 원작 게임의 데이터·그림은 쓰지 않은 자체 제작판이다.</p>${has?'<div class="row" style="margin-top:0;margin-bottom:12px"><button id="cont" class="pri">이어하기</button><button id="lds">불러오기</button></div>':''}
