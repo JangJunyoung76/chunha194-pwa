@@ -9,3 +9,4 @@
 
 ## 사용한 외부 자료
 - 장수 얼굴: [Lorelei](https://www.figma.com/community/file/1198749693280469639) (디자이너 Lisa Wischofsky, CC0 1.0 퍼블릭 도메인), [DiceBear](https://www.dicebear.com/) 라이브러리(MIT)로 생성
+- 지도(해안선·주요 강·호수): © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자, ODbL 1.0. `docs/data/osm-china.json`은 OSM에서 간추린 파생 데이터이며 ODbL을 따릅니다. 추출 작업은 Actions의 "OSM 지도 데이터 추출"(`tools/osm2.mjs`, `tools/pack.mjs`)로 다시 만들 수 있습니다.
