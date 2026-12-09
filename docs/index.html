@@ -393,7 +393,7 @@ const SLOTS=[['chg194_s1','저장 1'],['chg194_s2','저장 2'],['chg194_s3','저
 function newGame(pl){
   S={y:194,m:1,pl,lords:{},cities:{},offs:[],log:[],over:false};
   LORD.forEach(([id,col,nm])=>S.lords[id]={id,col,nm,ruler:id,alive:true});
-  for(const [n,d] of Object.entries(CI))S.cities[n]={n,o:d[0],g:500,f:d[2],t:d[3],tr:d[4],fa:d[5],co:d[6],df:d[7],lo:d[8],pop:POP[n],tax:20};
+  for(const [n,d] of Object.entries(CI))S.cities[n]={n,o:d[0],g:5000,f:d[2]*10,t:d[3],tr:d[4],fa:d[5],co:d[6],df:d[7],lo:d[8],pop:POP[n],tax:20};
   OFF.forEach(([n,w,i,p,l,c])=>S.offs.push(addStats({n,w,i,p,l,c,done:false,dead:false})));
   mkInit();initItems();initRel();S.req=null;sel=citiesOf(pl)[0].n;actor=null;closeSheet();render();vb.w=440;centerOn(sel);
   sheet(j(lname(pl),'이','가')+' 천하를 노린다',`<p>194년, 한 왕실은 힘을 잃고 군웅이 할거한다. 매달 각 장수는 명령을 하나씩 수행할 수 있다. 중원 ${CITY.length}개 성을 모두 차지하면 승리.</p><p class="hint">매달 인구·세율·상업·민심에 따라 세금이 들어오고 7월에 수확한다. 세율은 성마다 정할 수 있다. 병사는 매달 식량을 소모한다.</p>`);
@@ -1242,7 +1242,7 @@ const lname0=st=>{const l=st.lords&&st.lords[st.pl];return l?(l.nm||l.ruler+'군
 function load(){loadSheet()}
 function migrate(){
   LORD.forEach(([id,col,nm])=>{if(!S.lords[id])S.lords[id]={id,col,nm,ruler:id,alive:true};else if(nm)S.lords[id].nm=nm});
-  for(const [n,d] of Object.entries(CI))if(!S.cities[n]){const o=d[0]&&S.lords[d[0]].alive?d[0]:'';S.cities[n]={n,o,g:500,f:d[2],t:d[3],tr:d[4],fa:d[5],co:d[6],df:d[7],lo:d[8],pop:POP[n],tax:20}}
+  for(const [n,d] of Object.entries(CI))if(!S.cities[n]){const o=d[0]&&S.lords[d[0]].alive?d[0]:'';S.cities[n]={n,o,g:5000,f:d[2]*10,t:d[3],tr:d[4],fa:d[5],co:d[6],df:d[7],lo:d[8],pop:POP[n],tax:20}}
   for(const c of Object.values(S.cities)){if(c.pop==null)c.pop=POP[c.n]||100000;if(c.tax==null)c.tax=20}mkInit();
   OFF.forEach(([n,w,i,p,l,c])=>{if(!S.offs.find(o=>o.n===n))S.offs.push({n,w,i,p,l:l&&S.lords[l].alive&&S.cities[c].o===l?l:'',c,done:false,dead:false})});S.offs.forEach(o=>addStats(o));initItems();
   if(!S.rel)S.rel={};for(const id in S.lords)if(id!==S.pl&&!S.rel[id])S.rel[id]={v:rnd(30,50),ally:false,truce:0};
@@ -1290,7 +1290,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 // 첫 화면: 지도 미리보기 + 군주 선택
 S={y:194,m:1,pl:'',lords:{},cities:{},offs:[],log:[]};
 LORD.forEach(([id,col,nm])=>S.lords[id]={id,col,nm,ruler:id,alive:true});
-for(const [n,d] of Object.entries(CI))S.cities[n]={n,o:d[0],g:500,f:d[2],t:d[3],tr:d[4],fa:d[5],co:d[6],df:d[7],lo:d[8],pop:POP[n],tax:20};
+for(const [n,d] of Object.entries(CI))S.cities[n]={n,o:d[0],g:5000,f:d[2]*10,t:d[3],tr:d[4],fa:d[5],co:d[6],df:d[7],lo:d[8],pop:POP[n],tax:20};
 drawMap();centerOn('낙양');S=null;startScreen();
 }
 </script>
