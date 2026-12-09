@@ -20,10 +20,14 @@ jobs:
           npx mapshaper simplified-land-polygons-complete-3857/simplified_land_polygons.shp -proj wgs84 -clip bbox=78,5,135,52 -filter-slivers min-area=200km2 -simplify 3% keep-shapes -o format=geojson precision=0.01 land.json
       - name: OSM 주요 강과 호수 (Overpass)
         run: |
-          Q='[out:json][timeout:600];(relation["waterway"="river"]["name:en"~"^(Yellow River|Yangtze|Yangtze River|Han River|Huai River|Wei River|Fen River|Luo River|Min River|Jialing River|Gan River|Xiang River|Qiantang River|Liao River|Yalu River|Taedong River|Nakdong River|Red River|Pearl River|Xi River|Wu River|Yuan River|Hai River|Jinsha River)$"](5,78,52,135););out geom;'
-          curl -fsS --retry 3 -o rivers.osm.json --data-urlencode "data=$Q" https://overpass-api.de/api/interpreter
-          Q2='[out:json][timeout:300];(relation["natural"="water"]["name:en"~"Dongting|Poyang|Taihu|Tai Lake|Qinghai Lake|Chaohu|Chao Lake|Dianchi|Hongze"](5,78,52,135);way["natural"="water"]["name:en"~"Dongting|Poyang|Taihu|Tai Lake|Qinghai Lake|Chaohu|Chao Lake|Dianchi|Hongze"](5,78,52,135););out geom;'
-          curl -fsS --retry 3 -o lakes.osm.json --data-urlencode "data=$Q2" https://overpass-api.de/api/interpreter || echo '{"elements":[]}' > lakes.osm.json
+          fetch(){ # $1=출력 파일, $2=질의
+            for ep in https://overpass-api.de/api/interpreter https://overpass.kumi.systems/api/interpreter https://overpass.private.coffee/api/interpreter; do
+              curl -sS --max-time 900 -o "$1" --data-urlencode "data=$2" "$ep" || true
+              if node -e "const j=JSON.parse(require('fs').readFileSync('$1','utf8'));process.exit(Array.isArray(j.elements)&&j.elements.length?0:1)" 2>/dev/null; then echo "ok $1 from $ep"; return 0; fi
+              echo "실패 $ep:"; head -c 400 "$1"; echo; sleep 20
+            done; return 1; }
+          fetch rivers.osm.json '[out:json][timeout:900];relation["waterway"="river"]["name:en"~"^(Yellow River|Yangtze|Yangtze River|Han River|Huai River|Wei River|Fen River|Luo River|Min River|Jialing River|Gan River|Xiang River|Qiantang River|Liao River|Yalu River|Taedong River|Nakdong River|Red River|Pearl River|Xi River|Wu River|Yuan River|Hai River|Jinsha River)$"](5,78,52,135);out geom;'
+          fetch lakes.osm.json '[out:json][timeout:600];(relation["natural"="water"]["name:en"~"Dongting|Poyang|Taihu|Tai Lake|Qinghai Lake|Chaohu|Chao Lake|Dianchi|Hongze"](5,78,52,135);way["natural"="water"]["name:en"~"Dongting|Poyang|Taihu|Tai Lake|Qinghai Lake|Chaohu|Chao Lake|Dianchi|Hongze"](5,78,52,135););out geom;' || echo '{"elements":[]}' > lakes.osm.json
           node tools/osm.mjs
           npx mapshaper rivers-raw.json -simplify 4% -o format=geojson precision=0.01 rivers.json
           npx mapshaper lakes-raw.json -simplify 10% keep-shapes -o format=geojson precision=0.01 lakes.json

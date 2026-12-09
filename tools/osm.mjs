@@ -4,7 +4,7 @@ import osmtogeojson from 'osmtogeojson';
 const r6=v=>Math.round(v*100)/100;
 const land=JSON.parse(fs.readFileSync('land.json','utf8'));
 const rings=[];for(const f of land.features){const g=f.geometry;if(!g)continue;const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;for(const p of polys){const ring=p[0];if(ring.length>=4)rings.push(ring.map(([x,y])=>[r6(x),r6(y)]))}}
-const pick=(file)=>{if(!fs.existsSync(file))return [];const gj=osmtogeojson(JSON.parse(fs.readFileSync(file,'utf8')));return gj.features};
+const pick=(file)=>{if(!fs.existsSync(file))return [];const j=JSON.parse(fs.readFileSync(file,'utf8'));if(!Array.isArray(j.elements))return [];return osmtogeojson(j).features};
 const rivers={};for(const f of pick('rivers.osm.json')){const n=f.properties['name:en']||f.properties.name||'';const g=f.geometry;if(!g)continue;
   const lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];(rivers[n]=rivers[n]||[]).push(...lines)}
 const lakes=[];for(const f of pick('lakes.osm.json')){const g=f.geometry;if(!g)continue;const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
