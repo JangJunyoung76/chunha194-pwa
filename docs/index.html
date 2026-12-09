@@ -82,6 +82,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .offs{display:flex;gap:6px;flex-wrap:wrap}
 .us{display:block!important;font-size:10.5px!important;color:var(--mut);font-weight:400;white-space:normal}
 #panel .st div:has(.us){grid-column:span 2}
+.slots{display:grid;gap:8px}.slots>div{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:10px 12px}.slots>div>span{flex:1;font-size:14px;line-height:1.4}.slots small{display:block;color:var(--mut);font-size:12px}.slots button{flex:none}
 .gem{font-style:normal;font-size:11px;background:#8a6a1c;color:#fff3d6;border-radius:4px;padding:0 4px;vertical-align:2px}
 .itl{display:grid;gap:6px;margin-top:8px}.itl div{background:var(--bg);border-radius:10px;padding:8px 10px}.itl small{display:block;color:var(--mut);font-size:12px}
 .sortb{display:flex;gap:4px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
@@ -376,7 +377,9 @@ const free=n=>S.offs.filter(o=>o.c===n&&!o.l&&!o.dead);
 const lname=l=>l?(S.lords[l].nm||S.lords[l].ruler+'군'):'공백지';
 const lcol=l=>l?S.lords[l].col:'#8d8676';
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1900)};
-const store={get(){try{return localStorage.getItem('chg194')}catch(e){return null}},set(v){try{localStorage.setItem('chg194',v);return true}catch(e){return false}}};
+const kv={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const store={get(){return kv.get('chg194')},set(v){return kv.set('chg194',v)}};
+const SLOTS=[['chg194_s1','저장 1'],['chg194_s2','저장 2'],['chg194_s3','저장 3']],AUTOS=[['chg194_a1','자동저장 · 이번 턴 시작'],['chg194_a2','자동저장 · 1턴 전']];
 
 function newGame(pl){
   S={y:194,m:1,pl,lords:{},cities:{},offs:[],log:[],over:false};
@@ -884,7 +887,7 @@ async function endTurn(){
   S.m++;if(S.m>12){S.m=1;S.y++}
   S.offs.forEach(o=>o.done=false);actor=null;
   if(C(sel).o!==S.pl){const m=citiesOf(S.pl)[0];if(m)sel=m.n}
-  render();save(true);
+  render();save(true);autoSave();
   if(checkEnd())return;
   if(S.log.length)await ask(`${S.y}년 ${S.m}월 보고`,`<div class="log">${S.log.map(x=>`<p>${x}</p>`).join('')}</div>`,[['ok','확인',true]]);
   for(const [id,t] of props.slice(0,1)){
@@ -901,7 +904,28 @@ function checkEnd(){
 
 /* ---------- 저장·메뉴 ---------- */
 function save(q){const ok=store.set(JSON.stringify(S));if(!q)toast(ok?'저장했다':'이 환경에서는 저장할 수 없다')}
-function load(){const v=store.get();if(!v)return toast('저장된 게임이 없다');try{S=JSON.parse(v);migrate();sel=citiesOf(S.pl)[0]?.n||CITY[0][0];actor=null;closeSheet();render();centerOn(sel);toast('불러왔다')}catch(e){toast('저장 파일이 손상되었다')}}
+const now=()=>{const d=new Date();return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+function meta(){const cs=citiesOf(S.pl);return{y:S.y,m:S.m,lord:lname(S.pl),cities:cs.length,troops:cs.reduce((a,c)=>a+c.t,0),at:now()}}
+function writeSlot(k){const ok=kv.set(k,JSON.stringify({meta:meta(),s:S}));return ok}
+function readSlot(k){const v=kv.get(k);if(!v)return null;try{const o=JSON.parse(v);return o.s?o:{meta:null,s:o}}catch(e){return null}}
+function autoSave(){const a1=kv.get('chg194_a1');if(a1)kv.set('chg194_a2',a1);writeSlot('chg194_a1')}
+function loadState(st,label){S=st;migrate();sel=citiesOf(S.pl)[0]?.n||CITY[0][0];actor=null;closeSheet();save(true);render();centerOn(sel);toast(`${label} 불러왔다 · ${S.y}년 ${S.m}월`)}
+const slotLine=o=>o&&o.meta?`${o.meta.lord} · ${o.meta.y}년 ${o.meta.m}월 · ${o.meta.cities}성 · 병력 ${fmt(o.meta.troops)}<small>저장 ${o.meta.at}</small>`:o?`${o.s.y}년 ${o.s.m}월<small>저장 시각 모름</small>`:'<span class="hint">비어 있음</span>';
+function saveSheet(){
+  if(!S||!S.pl)return;
+  sheet('저장',`<p class="hint">지금 ${lname(S.pl)} · ${S.y}년 ${S.m}월. 저장할 칸을 고르면 그 칸의 이전 기록은 덮어쓴다.</p><div class="slots">${SLOTS.map(([k,n])=>`<div><span><b>${n}</b><br>${slotLine(readSlot(k))}</span><button data-sv="${k}" class="pri">여기에 저장</button></div>`).join('')}</div><p class="hint">자동저장은 매 턴이 끝날 때 최근 2턴이 따로 보관된다.</p>`);
+  $('sh').querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{const ok=writeSlot(b.dataset.sv);save(true);toast(ok?'저장했다':'저장 공간이 부족하거나 이 환경에서는 저장할 수 없다');saveSheet()});
+}
+function loadSheet(){
+  const rows=[['chg194','진행 중인 게임 (마지막 상태)'],...AUTOS,...SLOTS];
+  sheet('불러오기',`<div class="slots">${rows.map(([k,n])=>{const o=k==='chg194'?(()=>{const v=kv.get(k);if(!v)return null;try{const st=JSON.parse(v);return{meta:null,s:st}}catch(e){return null}})():readSlot(k);
+    const ln=k==='chg194'&&o?`${o.s.pl?lname0(o.s):''} · ${o.s.y}년 ${o.s.m}월<small>매 행동마다 저장됨</small>`:slotLine(o);
+    return `<div><span><b>${n}</b><br>${ln}</span>${o?`<button data-ld="${k}">불러오기</button>${k.startsWith('chg194_s')?`<button data-del="${k}" aria-label="${n} 지우기">지우기</button>`:''}`:''}</div>`}).join('')}</div>`);
+  $('sh').querySelectorAll('[data-ld]').forEach(b=>b.onclick=()=>{const k=b.dataset.ld,o=k==='chg194'?{s:JSON.parse(kv.get(k))}:readSlot(k);if(!o)return toast('불러올 수 없다');loadState(o.s,b.closest('div').querySelector('b').textContent)});
+  $('sh').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.armed){kv.del(b.dataset.del);toast('지웠다');loadSheet()}else{b.dataset.armed=1;b.textContent='정말 지우기';b.classList.add('pri')}});
+}
+const lname0=st=>{const l=st.lords&&st.lords[st.pl];return l?(l.nm||l.ruler+'군'):''};
+function load(){loadSheet()}
 function migrate(){
   LORD.forEach(([id,col,nm])=>{if(!S.lords[id])S.lords[id]={id,col,nm,ruler:id,alive:true};else if(nm)S.lords[id].nm=nm});
   for(const [n,d] of Object.entries(CI))if(!S.cities[n]){const o=d[0]&&S.lords[d[0]].alive?d[0]:'';S.cities[n]={n,o,g:d[1],f:d[2],t:d[3],tr:d[4],fa:d[5],co:d[6],df:d[7],lo:d[8],pop:POP[n],tax:20}}
@@ -916,19 +940,19 @@ function overview(){
 function menu(){
   if(!S)return startScreen();
   sheet('군막',`${overview()}<div class="row"><button id="sv">저장</button><button id="ld">불러오기</button></div><div class="row"><button id="ng">새 게임</button><button id="hp">규칙</button></div><div class="row"><button id="ro">장수 목록</button><button id="tre">보물 목록</button></div>`);
-  $('sv').onclick=()=>save(false);$('ld').onclick=load;$('ng').onclick=startScreen;$('hp').onclick=help;$('ro').onclick=roster;$('tre').onclick=treasures;
+  $('sv').onclick=saveSheet;$('ld').onclick=loadSheet;$('ng').onclick=startScreen;$('hp').onclick=help;$('ro').onclick=roster;$('tre').onclick=treasures;
 }
 function roster(){const all=S.offs.filter(o=>o.l===S.pl&&!o.dead),os=osort?sortOffs(all):[...all].sort((a,b)=>(b.w+b.i+b.p)-(a.w+a.i+a.p));
   sheet(`장수 목록 · ${os.length}명`,`${sortBar()}<div class="ros">${os.map(o=>`<div>${face(o,64)}<span><b>${o.n}</b><small>무력 ${o.w} · 지력 ${o.i} · 정치 ${o.p}</small><small>매력 ${o.ch} · 통솔 ${o.ls} · 충성 ${S.lords[o.l].ruler===o.n?'군주':o.loy}</small><small>${o.c}${itemsOf(o).length?' · '+itemsOf(o).map(x=>x[0]).join(', '):''}</small></span></div>`).join('')}</div><p class="hint">초상은 옛 기록의 인상착의와 나라별 복식을 바탕으로, 비단에 먹선과 옛 안료로 그린 고대 초상화 양식을 흉내 낸 자체 그림입니다.</p>`);
   $('sh').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{setSort(b.dataset.sort);roster()})}
 function help(){sheet('규칙',`<p>장수 한 명은 한 달에 명령 하나. 개간은 7월 수확을, 상업은 매달 금 수입을 늘린다. 민심이 높을수록 수입이 커진다.</p><p>출진은 출진 병력의 1/10만큼 군량이 든다. 전투는 병력, 훈련도, 장수의 무력(피해)과 지력(계략), 수비 측 성벽으로 결정된다. 가끔 일기토가 벌어진다.</p><p>외교: 사신으로 친선(금), 동맹, 정전, 원군 요청, 항복 권고, 동맹 파기를 할 수 있다. 동맹·정전 중에는 서로 공격하지 않는다. 공격하면 그 세력의 우호가 떨어진다.</p><p>일기토: 출진 때 신청하거나 적이 걸어온다. 수동이면 매 합 공격·강타·방어·필살을 고른다(공격은 강타를, 강타는 방어를, 방어는 공격을 이긴다). 지면 그쪽 병사 사기가 크게 떨어지고, 장수가 사로잡힐 수도 있다.</p><p>병종: 보병·궁병·기병. 보병은 기병에, 궁병은 보병에, 기병은 궁병에 강하다(1.3배, 반대는 0.8배). 성을 칠 때 기병은 힘이 15% 줄고, 성을 지키는 궁병은 15% 강해진다. 기병 적성 장수(마초·여포·조운 등), 궁병 적성(황충·하후연 등), 보병 적성(관우·장비 등)이 그 병종을 이끌면 더 강하다. 징병 비용은 100명당 보병 10, 궁병 15, 기병 20금.</p><p>강과 선박: 지도에서 파란 점선과 배 표시가 있는 길은 강을 건너는 길이다. 선박 1척에 100명이 타므로, 건너는 병력만큼 선박이 있어야 이동·출진할 수 있다(배는 출발 성에 남는다). 강을 건너 공격하면 상륙전이라 힘이 10% 준다. 강에 닿은 성에서 '조선'으로 배를 만든다.</p><p>보물: 무기·명마·서적·보물을 가진 장수는 능력치가 오른다. 숨겨진 보물은 그 성에서 '탐색'으로 찾고, '보물 관리'로 다른 장수에게 줄 수 있다(받은 장수 충성 +10, 빼앗긴 장수 -8). 장수가 다른 세력으로 가면 보물도 함께 간다.</p><p>상인과 무기: 상업 250 이상인 성에서 쌀과 무기를 사고판다(파는 값은 사는 값의 85%). 쌀값·무기값·금값은 매달 변한다. 금값이 오르면 물건이 싸지고, 쌀은 수확기에 싸지며, 전쟁이 잦으면 무기가 비싸진다. 병사 수에 비해 무기가 모자라면 전투력이 최대 25% 떨어지고, 넉넉하면 최대 10% 오른다. 출진하면 무기를 들고 나가고, 성을 함락하면 무기 일부를 노획한다.</p><p>인구와 세금: 월 세수 = 인구 ÷ 1만 × 세율/20 × (0.5 + 상업/1000) × (0.5 + 민심/200). 세율이 30%를 넘으면 민심이 매달 떨어지고 인구가 줄며, 15% 아래면 민심이 오르고 인구가 빨리 는다. 징병한 병사는 인구에서 빠지고, 한 번에 인구의 8%까지만 뽑을 수 있다. 성이 함락되면 인구가 5% 준다.</p><p>능력치: 무력(전투 피해·일기토), 지력(계략·외교), 정치(내정), 매력(등용·시혜·외교·새 신하의 충성), 통솔(이끌 수 있는 병력 = 통솔×120명, 전투 피해, 훈련), 충성(40 아래로 떨어지면 다른 세력으로 가거나 재야로 떠날 수 있다. 포상으로 올리고, 군주의 매력이 높으면 저절로 오른다. 사로잡은 적장은 충성이 낮을수록 투항한다).</p><p>탐색으로 재야 인재를 찾아 등용할 수 있다. 정치·지력이 높은 장수가 유리하다.</p>`)}
 function startScreen(){
-  const has=!!store.get();
-  sheet('천하쟁패 194 · 군주 선택',`<p class="hint">194년 군웅할거. 원작 게임의 데이터·그림은 쓰지 않은 자체 제작판이다.</p>${has?'<div class="row" style="margin-top:0;margin-bottom:12px"><button id="cont" class="pri">이어하기</button></div>':''}
+  const has=!!store.get()||[...SLOTS,...AUTOS].some(([k])=>kv.get(k));
+  sheet('천하쟁패 194 · 군주 선택',`<p class="hint">194년 군웅할거. 원작 게임의 데이터·그림은 쓰지 않은 자체 제작판이다.</p>${has?'<div class="row" style="margin-top:0;margin-bottom:12px"><button id="cont" class="pri">이어하기</button><button id="lds">불러오기</button></div>':''}
   <div class="lords">${LORD.map(([id,col,nm])=>{const cs=Object.entries(CI).filter(([,d])=>d[0]===id).map(([n])=>n),r=OFF.find(o=>o[0]===id);
     return `<button data-l="${id}"><i class="dot" style="background:${col}"></i><span><b>${nm?nm+' · '+id:id}</b> · ${cs.join(', ')}<small>무력 ${r[1]} 지력 ${r[2]} 정치 ${r[3]} · 장수 ${OFF.filter(o=>o[4]===id).length}명</small></span></button>`}).join('')}</div>`);
   $('sh').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>newGame(b.dataset.l));
-  if(has)$('cont').onclick=load;
+  if(has){$('cont').onclick=()=>{const v=store.get();if(!v)return loadSheet();try{loadState(JSON.parse(v),'진행 중인 게임')}catch(e){loadSheet()}};$('lds').onclick=loadSheet}
 }
 $('bMenu').onclick=menu;
 $('bEnd').onclick=()=>{if(!S)return startScreen();if(busy)return;const left=citiesOf(S.pl).flatMap(offsIn).filter(o=>!o.done).length;
