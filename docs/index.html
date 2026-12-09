@@ -74,6 +74,9 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .st b{font-variant-numeric:tabular-nums;font-size:15px}
 .lab{font-size:13px;color:var(--mut);margin:10px 0 6px}
 .offs{display:flex;gap:6px;flex-wrap:wrap}
+.sortb{display:flex;gap:4px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
+.sortb button{min-height:36px;padding:0 10px;font-size:13px;border-radius:99px;flex:none}
+.sortb button.on{background:#2c5248;border-color:#f3e3b0;font-weight:700}
 .off{min-height:44px;padding:4px 10px 4px 4px;text-align:left;line-height:1.25;border-radius:10px;display:flex;align-items:center;gap:8px}
 .pf{flex:none;border-radius:4px;display:block;box-shadow:0 1px 3px #0006}
 .ros{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
@@ -187,6 +190,11 @@ const XS={'유비':[99,75],'조조':[96,97],'관우':[92,95],'장비':[45,85],'�
  '박혁거세':[95,80],'석탈해':[84,78],'김알지':[82,60],'내물왕':[80,76],'박제상':[90,60],'지증왕':[78,74],'법흥왕':[84,70],'이차돈':[88,30],'이사부':[80,92],'진흥왕':[90,88],'거칠부':[74,82],'사다함':[88,76],'진평왕':[78,70],'김후직':[70,40],'선덕여왕':[96,70],'진덕여왕':[90,66],'김춘추':[95,78],'김서현':[70,76],'김유신':[92,98],'김흠순':[72,84],'김인문':[84,76],'문무왕':[88,88],'품일':[70,80],'관창':[90,60],'반굴':[78,62],'비령자':[74,60],'죽죽':[72,66],'우륵':[82,20],'원효':[94,30],'의상':[88,28],'자장':[84,30],'설총':[78,24],'강수':[76,24],'솔거':[70,10],'백결선생':[80,10]};
 const LOYAL=['관우','장비','전위','하후돈','하후연','조인','고순','진궁','주태','황개','정보','한당','을파소','방덕','엄안','황권','박제상','김유신','관창','반굴','비령자','죽죽','이차돈','김후직','품일','김흠순','김서현','사다함'];
 const LOWLOY={'조운':62,'가후':58,'장수':52,'진등':50,'장료':68,'법정':55,'장송':45,'채모':60,'위속':48,'송헌':45,'후성':45,'이몽':50,'양송':40};
+const SORTS=[['','기본'],['w','무력'],['i','지력'],['p','정치'],['ch','매력'],['ls','통솔'],['loy','충성']];
+let osort='';try{osort=localStorage.getItem('chg194sort')||''}catch(e){}
+const sortOffs=(a,k=osort)=>k?[...a].sort((x,y)=>(k==='loy'?((S.lords[x.l]&&S.lords[x.l].ruler===x.n?101:x.loy)-(S.lords[y.l]&&S.lords[y.l].ruler===y.n?101:y.loy)):(y[k]-x[k]))):a;
+const sortBar=()=>`<div class="sortb" role="group" aria-label="장수 정렬">${SORTS.map(([k,n])=>`<button data-sort="${k}" class="${osort===k?'on':''}">${n}${k&&osort===k?(k==='loy'?' ↑':' ↓'):''}</button>`).join('')}</div>`;
+function setSort(k){osort=k;try{localStorage.setItem('chg194sort',k)}catch(e){}}
 const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)));
 function addStats(o,lord){const h=hsh(o.n),x=XS[o.n];
   if(o.ch==null)o.ch=x?x[0]:cl(o.p*.45+o.i*.25+o.w*.2+(h%15)-2,10,95);
@@ -468,13 +476,13 @@ function ask(title,body,btns){return new Promise(res=>{
   $('sh').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const v={};$('sh').querySelectorAll('select,input').forEach(e=>{v[e.id]=e.value});closeSheet();res({id:b.dataset.r,v})});
 })}
 function panel(){
-  const c=C(sel),mine=c.o===S.pl,os=offsIn(c);
+  const c=C(sel),mine=c.o===S.pl,os=sortOffs(offsIn(c));
   if(mine&&(!actor||!os.find(o=>o.n===actor&&!o.done))){const a=os.find(o=>!o.done);actor=a?a.n:null}
   const st=[['인구',fpop(c.pop)],['세율',c.tax+'%'],['월 세수',fmt(taxOf(c))],['금',fmt(c.g)],['식량',fmt(c.f)],['병력',fmt(c.t)],['무기',fmt(c.wp)],['훈련',c.tr],['농업',c.fa],['상업',c.co],['성벽',c.df],['민심',c.lo]];
   const fr=free(c.n);
   let h=`<div class="ch"><h2>${c.n}</h2><span class="chip"><i class="dot" style="background:${lcol(c.o)}"></i>${lname(c.o)}</span>${relTag(c.o)}</div>${ANC[c.n]?`<p class="hint" style="margin:-4px 0 10px">내력: ${ANC[c.n]}</p>`:''}
   <div class="st">${st.map(([k,v])=>`<div><small>${k}</small><b>${typeof v==='number'?fmt(v):v}</b></div>`).join('')}</div>
-  <div class="lab">${mine?'명령할 장수 선택':'주둔 장수'}</div>
+  <div class="lab">${mine?'명령할 장수 선택':'주둔 장수'}</div>${os.length>1?sortBar():''}
   <div class="offs">${os.length?os.map(o=>`<button class="off ${o.n===actor?'on':''} ${o.done?'dn':''}" data-o="${o.n}" ${mine?'':'disabled'}>${face(o,36)}<span>${o.n}${S.lords[o.l].ruler===o.n?' (군주)':''}<small>무${o.w} 지${o.i} 정${o.p}${o.done?' 완료':''}</small><small>매${o.ch} 통${o.ls} 충${S.lords[o.l].ruler===o.n?'-':o.loy}</small></span></button>`).join(''):'<span class="hint">없음</span>'}</div>`;
   if(mine){
     h+=`<div class="cmds">${CMDS.map(([k,n,d])=>`<button data-k="${k}" ${actor?'':'disabled'}>${n}<small>${d}</small></button>`).join('')}</div>`;
@@ -483,6 +491,7 @@ function panel(){
   $('panel').innerHTML=h;
 }
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S||busy)return;
+  if(b.dataset.sort!=null){setSort(b.dataset.sort);panel();return}
   if(b.dataset.o){actor=b.dataset.o;panel();return}
   if(b.dataset.tax)return taxSheet(C(sel));
   if(b.dataset.mkt)return market(C(sel));
@@ -559,7 +568,7 @@ function cmd(k){
       if(t){d.tr=Math.round((d.tr*d.t+c.tr*t)/(d.t+t));d.t+=t;c.t-=t}const wq=+$('mw').value;c.wp-=wq;d.wp+=wq;c.g-=g;d.g+=g;c.f-=f;d.f+=f;o.c=d.n;o.done=true;closeSheet();sel=d.n;actor=null;toast(`${o.n} → ${d.n} 이동`);render();save(true)});}
   else if(k==='atk'){const all=adj(c.n).filter(n=>C(n).o!==S.pl),ts=all.filter(n=>!peace(C(n).o));
     if(!ts.length)return toast(all.length?'동맹·정전 중인 세력은 공격할 수 없다':'인접한 적 성이 없다');if(c.t<500)return toast('병력이 500명 이상 필요하다');
-    const subs=offsIn(c).filter(x=>!x.done&&x!==o);
+    const subs=sortOffs(offsIn(c).filter(x=>!x.done&&x!==o));
     const cap=Math.min(c.t,o.ls*120);sheet(`출진 · 총대장 ${o.n} (무력 ${o.w} 통솔 ${o.ls})`,`<label for="tg">공격 목표</label><select id="tg">${ts.map(n=>`<option value="${n}">${n} · ${lname(C(n).o)} · ${fmt(C(n).t)}명</option>`).join('')}</select>`+slider('at',`출진 병력 (통솔 한도 ${fmt(cap)}명)`,cap,100,Math.round(cap*0.8/100)*100)+
       (subs.length?`<label>부장 (함께 출진, 일기토 출전 가능)</label><div class="ckl">${subs.map(x=>`<label><input type="checkbox" class="sub" value="${x.n}">${x.n} ${x.w}·${x.i}</label>`).join('')}</div>`:'')+
       `<label for="dq">일기토</label><select id="dq"><option value="1">적장에게 일기토를 신청한다</option><option value="0">신청하지 않는다</option></select><p class="hint" id="ai"></p>`,'출진',async()=>{
@@ -679,7 +688,7 @@ async function battle(from,to,army,troops,opt={}){
         if(pA||pD){
           const mine=pA?army:ds,foe=pA?dB:aB,byMe=(ch==='A')===pA;
           const q=await ask('일기토',`<p>${byMe?`${foe.n}(무력 ${foe.w})에게 일기토를 신청했다. 적장이 응했다!`:`<b>${foe.n}</b>(무력 ${foe.w})이(가) 일기토를 걸어왔다.`}</p>
-            <label for="chp">아군 출전 장수</label><select id="chp">${[...mine].sort((a,b)=>b.w-a.w).map(x=>`<option value="${x.n}">${x.n} · 무력 ${x.w}</option>`).join('')}</select>
+            <label for="chp">아군 출전 장수</label><select id="chp">${[...mine].sort((a,b)=>b.w-a.w).map(x=>`<option value="${x.n}">${x.n} · 무력 ${x.w} · 통솔 ${x.ls}</option>`).join('')}</select>
             <p class="hint">수동은 매 합마다 공격·강타·방어·필살을 고른다. 자동은 무력대로 겨룬다.</p>`,[['man','수동',true],['auto','자동'],['no',byMe?'취소':'거절']]);
           if(q.id==='no'){if(!byMe){if(pA)A.t=Math.round(A.t*0.93);else D.t=Math.round(D.t*0.93);log.push('일기토를 거절했다. 아군 사기 저하')}else log.push('일기토를 거두었다')}
           else{const me=mine.find(x=>x.n===q.v.chp)||mine[0];const r=await duelUI(me,foe,q.id==='man');
@@ -825,8 +834,9 @@ function menu(){
   sheet('군막',`${overview()}<div class="row"><button id="sv">저장</button><button id="ld">불러오기</button></div><div class="row"><button id="ng">새 게임</button><button id="hp">규칙</button></div><div class="row"><button id="ro">장수 목록</button></div>`);
   $('sv').onclick=()=>save(false);$('ld').onclick=load;$('ng').onclick=startScreen;$('hp').onclick=help;$('ro').onclick=roster;
 }
-function roster(){const os=S.offs.filter(o=>o.l===S.pl&&!o.dead).sort((a,b)=>(b.w+b.i+b.p)-(a.w+a.i+a.p));
-  sheet(`장수 목록 · ${os.length}명`,`<div class="ros">${os.map(o=>`<div>${face(o,64)}<span><b>${o.n}</b><small>무력 ${o.w} · 지력 ${o.i} · 정치 ${o.p}</small><small>매력 ${o.ch} · 통솔 ${o.ls} · 충성 ${S.lords[o.l].ruler===o.n?'군주':o.loy}</small><small>${o.c}</small></span></div>`).join('')}</div><p class="hint">초상은 옛 기록의 인상착의와 나라별 복식을 바탕으로, 비단에 먹선과 옛 안료로 그린 고대 초상화 양식을 흉내 낸 자체 그림입니다.</p>`)}
+function roster(){const all=S.offs.filter(o=>o.l===S.pl&&!o.dead),os=osort?sortOffs(all):[...all].sort((a,b)=>(b.w+b.i+b.p)-(a.w+a.i+a.p));
+  sheet(`장수 목록 · ${os.length}명`,`${sortBar()}<div class="ros">${os.map(o=>`<div>${face(o,64)}<span><b>${o.n}</b><small>무력 ${o.w} · 지력 ${o.i} · 정치 ${o.p}</small><small>매력 ${o.ch} · 통솔 ${o.ls} · 충성 ${S.lords[o.l].ruler===o.n?'군주':o.loy}</small><small>${o.c}</small></span></div>`).join('')}</div><p class="hint">초상은 옛 기록의 인상착의와 나라별 복식을 바탕으로, 비단에 먹선과 옛 안료로 그린 고대 초상화 양식을 흉내 낸 자체 그림입니다.</p>`);
+  $('sh').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{setSort(b.dataset.sort);roster()})}
 function help(){sheet('규칙',`<p>장수 한 명은 한 달에 명령 하나. 개간은 7월 수확을, 상업은 매달 금 수입을 늘린다. 민심이 높을수록 수입이 커진다.</p><p>출진은 출진 병력의 1/10만큼 군량이 든다. 전투는 병력, 훈련도, 장수의 무력(피해)과 지력(계략), 수비 측 성벽으로 결정된다. 가끔 일기토가 벌어진다.</p><p>외교: 사신으로 친선(금), 동맹, 정전, 원군 요청, 항복 권고, 동맹 파기를 할 수 있다. 동맹·정전 중에는 서로 공격하지 않는다. 공격하면 그 세력의 우호가 떨어진다.</p><p>일기토: 출진 때 신청하거나 적이 걸어온다. 수동이면 매 합 공격·강타·방어·필살을 고른다(공격은 강타를, 강타는 방어를, 방어는 공격을 이긴다). 지면 그쪽 병사 사기가 크게 떨어지고, 장수가 사로잡힐 수도 있다.</p><p>상인과 무기: 상업 250 이상인 성에서 쌀과 무기를 사고판다(파는 값은 사는 값의 85%). 쌀값·무기값·금값은 매달 변한다. 금값이 오르면 물건이 싸지고, 쌀은 수확기에 싸지며, 전쟁이 잦으면 무기가 비싸진다. 병사 수에 비해 무기가 모자라면 전투력이 최대 25% 떨어지고, 넉넉하면 최대 10% 오른다. 출진하면 무기를 들고 나가고, 성을 함락하면 무기 일부를 노획한다.</p><p>인구와 세금: 월 세수 = 인구 ÷ 1만 × 세율/20 × (0.5 + 상업/1000) × (0.5 + 민심/200). 세율이 30%를 넘으면 민심이 매달 떨어지고 인구가 줄며, 15% 아래면 민심이 오르고 인구가 빨리 는다. 징병한 병사는 인구에서 빠지고, 한 번에 인구의 8%까지만 뽑을 수 있다. 성이 함락되면 인구가 5% 준다.</p><p>능력치: 무력(전투 피해·일기토), 지력(계략·외교), 정치(내정), 매력(등용·시혜·외교·새 신하의 충성), 통솔(이끌 수 있는 병력 = 통솔×120명, 전투 피해, 훈련), 충성(40 아래로 떨어지면 다른 세력으로 가거나 재야로 떠날 수 있다. 포상으로 올리고, 군주의 매력이 높으면 저절로 오른다. 사로잡은 적장은 충성이 낮을수록 투항한다).</p><p>탐색으로 재야 인재를 찾아 등용할 수 있다. 정치·지력이 높은 장수가 유리하다.</p>`)}
 function startScreen(){
   const has=!!store.get();
