@@ -8,9 +8,9 @@ const RIV={'Yellow River':['黄河'],'Yangtze':['长江','金沙江','通天河'
 const LAKE={'Dongting Lake':['洞庭湖'],'Poyang Lake':['鄱阳湖'],'Taihu':['太湖'],'Qinghai Lake':['青海湖'],'Chaohu':['巢湖'],'Dianchi':['滇池'],'Hongze Lake':['洪泽湖']};
 const match=(props,tbl)=>{const n=props.name||'',zh=props['name:zh']||'',ko=props['name:ko']||'',vi=props['name:vi']||'';for(const [k,arr] of Object.entries(tbl))if(arr.some(a=>n===a||zh===a||ko===a||vi===a||n.startsWith(a+' ')||n.startsWith(a+'(')))return k;return null};
 const rv=[],lk=[];
-for(const f of fs.readdirSync('.').filter(x=>x.endsWith('-w.geojson'))){
-  const gj=JSON.parse(fs.readFileSync(f,'utf8'));
-  for(const ft of gj.features){const p=ft.properties||{},g=ft.geometry;if(!g)continue;
+for(const f of fs.readdirSync('.').filter(x=>x.endsWith('-w.geojsonseq'))){
+  const lines=fs.readFileSync(f,'utf8').split('\n');
+  for(const ln of lines){const t=ln.replace(/^\x1e/,'').trim();if(!t)continue;let ft;try{ft=JSON.parse(t)}catch(e){continue}const p=ft.properties||{},g=ft.geometry;if(!g)continue;
     if(p.waterway==='river'&&g.type==='LineString'){const k=match(p,RIV);if(k)rv.push({type:'Feature',properties:{n:k},geometry:g})}
     else if(p.natural==='water'&&(g.type==='Polygon'||g.type==='MultiPolygon')){const k=match(p,LAKE);if(k)lk.push({type:'Feature',properties:{n:k},geometry:g})}}}
 fs.writeFileSync('rivers-raw.json',JSON.stringify({type:'FeatureCollection',features:rv}));

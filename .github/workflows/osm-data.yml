@@ -25,8 +25,11 @@ jobs:
             n=$(basename $r)
             for t in 1 2 3 4 5 6; do curl -fsSL --retry 5 --retry-all-errors -C - -o $n.pbf https://download.geofabrik.de/$r-latest.osm.pbf && break; echo "이어받기 $t"; sleep 15; done
             osmium fileinfo $n.pbf >/dev/null
-            osmium tags-filter -O -o $n-w.pbf $n.pbf w/waterway=river w/natural=water r/natural=water
-            osmium export -O -f geojson -o $n-w.geojson $n-w.pbf
+            osmium tags-filter -O -o $n-a.pbf $n.pbf w/waterway=river w/natural=water r/natural=water
+            osmium tags-filter -O -o $n-w.pbf $n-a.pbf 'nwr/name=黄河,长江,金沙江,通天河,川江,汉江,汉水,淮河,渭河,汾河,洛河,岷江,嘉陵江,赣江,湘江,钱塘江,富春江,新安江,辽河,鸭绿江,압록강,대동강,한강,낙동강,Sông Hồng,红河,元江,西江,珠江,乌江,沅江,海河,洞庭湖,鄱阳湖,太湖,青海湖,巢湖,滇池,洪泽湖' 'nwr/name:zh=黄河,长江,金沙江,通天河,川江,汉江,汉水,淮河,渭河,汾河,洛河,岷江,嘉陵江,赣江,湘江,钱塘江,富春江,新安江,辽河,鸭绿江,압록강,대동강,한강,낙동강,Sông Hồng,红河,元江,西江,珠江,乌江,沅江,海河,洞庭湖,鄱阳湖,太湖,青海湖,巢湖,滇池,洪泽湖' 'nwr/name:ko=黄河,长江,金沙江,通天河,川江,汉江,汉水,淮河,渭河,汾河,洛河,岷江,嘉陵江,赣江,湘江,钱塘江,富春江,新安江,辽河,鸭绿江,압록강,대동강,한강,낙동강,Sông Hồng,红河,元江,西江,珠江,乌江,沅江,海河,洞庭湖,鄱阳湖,太湖,青海湖,巢湖,滇池,洪泽湖' 'nwr/name:vi=黄河,长江,金沙江,通天河,川江,汉江,汉水,淮河,渭河,汾河,洛河,岷江,嘉陵江,赣江,湘江,钱塘江,富春江,新安江,辽河,鸭绿江,압록강,대동강,한강,낙동강,Sông Hồng,红河,元江,西江,珠江,乌江,沅江,海河,洞庭湖,鄱阳湖,太湖,青海湖,巢湖,滇池,洪泽湖'
+            osmium export -O -f geojsonseq -o $n-w.geojsonseq $n-w.pbf
+            ls -la $n-w.geojsonseq
+            rm -f $n-a.pbf
             rm $n.pbf
           done
           node tools/osm2.mjs
