@@ -22,7 +22,17 @@ jobs:
           npx cap add android
           cp -r android-res/* android/app/src/main/res/
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
           npx cap sync android
+      - name: 고정 서명 키 (업데이트 설치·세이브 유지)
+        env:
+          KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android && echo "$KS" | base64 -d > ~/.android/debug.keystore && echo "고정 서명 키를 사용합니다"
+          else
+            echo "::warning::ANDROID_DEBUG_KEYSTORE 시크릿이 없어 이번 빌드는 새 서명 키로 만들어집니다 (기존 앱 위에 업데이트 설치 불가)"
+          fi
       - name: APK 빌드
         working-directory: android
         run: |
