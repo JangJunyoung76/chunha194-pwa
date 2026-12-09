@@ -80,6 +80,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .st b{font-variant-numeric:tabular-nums;font-size:15px}
 .lab{font-size:13px;color:var(--mut);margin:10px 0 6px}
 .offs{display:flex;gap:6px;flex-wrap:wrap}
+.gem{font-style:normal;font-size:11px;background:#8a6a1c;color:#fff3d6;border-radius:4px;padding:0 4px;vertical-align:2px}
+.itl{display:grid;gap:6px;margin-top:8px}.itl div{background:var(--bg);border-radius:10px;padding:8px 10px}.itl small{display:block;color:var(--mut);font-size:12px}
 .sortb{display:flex;gap:4px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
 .sortb button{min-height:36px;padding:0 10px;font-size:13px;border-radius:99px;flex:none}
 .sortb button.on{background:#2c5248;border-color:#f3e3b0;font-weight:700}
@@ -201,6 +203,24 @@ let osort='';try{osort=localStorage.getItem('chg194sort')||''}catch(e){}
 const sortOffs=(a,k=osort)=>k?[...a].sort((x,y)=>(k==='loy'?((S.lords[x.l]&&S.lords[x.l].ruler===x.n?101:x.loy)-(S.lords[y.l]&&S.lords[y.l].ruler===y.n?101:y.loy)):(y[k]-x[k]))):a;
 const sortBar=()=>`<div class="sortb" role="group" aria-label="장수 정렬">${SORTS.map(([k,n])=>`<button data-sort="${k}" class="${osort===k?'on':''}">${n}${k&&osort===k?(k==='loy'?' ↑':' ↓'):''}</button>`).join('')}</div>`;
 function setSort(k){osort=k;try{localStorage.setItem('chg194sort',k)}catch(e){}}
+// 보물: [이름, 종류, 능력 보너스, 처음 주인(장수 이름) 또는 '@숨겨진 성', 설명]
+const ITEMS=[
+ ['청룡언월도','무기',{w:5},'관우','관우가 들었다고 전하는 큰 칼'],['장팔사모','무기',{w:4},'장비','길이 1장 8척의 뱀 모양 창'],['방천화극','무기',{w:5},'여포','여포의 화극'],
+ ['쌍고검','무기',{w:2,ch:2},'유비','한 쌍의 검'],['의천검','무기',{w:3,ch:2},'조조','조조가 아끼던 보검'],['청홍검','무기',{w:4},'@진류','의천검과 짝을 이루는 보검'],
+ ['고정도','무기',{w:3,ls:1},'손책','손견이 물려준 칼'],['칠성검','무기',{w:2,ch:2},'@낙양','일곱 별이 새겨진 보검'],['동명성왕의 활','무기',{w:3,ls:2},'고국천왕','고구려 시조가 썼다는 활'],
+ ['적토마','명마',{ls:5,w:1},'여포','하루에 천 리를 달린다는 붉은 말'],['절영','명마',{ls:3},'조조','조조가 타던 명마'],['적로','명마',{ls:3,ch:1},'@양양','이마에 흰 점이 있는 명마'],
+ ['손자병법','서적',{i:4,ls:3},'@오','오나라 손무의 병법서'],['육도','서적',{i:3,ls:2},'@임치','태공망의 병법서로 전해지는 책'],['맹덕신서','서적',{i:3,ls:2},'@허창','조조가 엮은 병법서'],
+ ['태평요술서','서적',{i:5},'@한단','황건적 장각이 얻었다는 도서'],['춘추좌씨전','서적',{i:2,p:3},'관우','관우가 즐겨 읽었다는 역사서'],['논어','서적',{p:4,ch:1},'@곡부','공자의 말씀을 모은 책'],
+ ['전국옥새','보물',{ch:8},'@낙양','진시황 이래 황제의 도장. 낙양의 우물 속에 잠겼다고 전한다'],['백우선','보물',{i:3,ch:2},'@양양','흰 깃털 부채'],
+ ['천사옥대','보물',{ch:5,p:1},'진평왕','하늘이 내렸다는 신라 삼보의 하나'],['만파식적','보물',{ch:4,p:2},'@금성','불면 나라의 근심이 그친다는 신라의 피리'],
+ ['칠지도','보물',{ch:4,ls:1},'@위례성','가지가 일곱인 백제의 칼'],['동고','보물',{ch:3},'사섭','남방의 큰 청동북'],['상아 홀','보물',{ch:3,p:1},'구련','임읍 왕의 상아 홀']];
+const IK={w:'무력',i:'지력',p:'정치',ch:'매력',ls:'통솔'};
+const ibon=b=>Object.entries(b).map(([k,v])=>`${IK[k]}+${v}`).join(' ');
+function initItems(){if(!S.items)S.items={};ITEMS.forEach(([n,,,own])=>{if(S.items[n])return;if(own[0]==='@')S.items[n]={o:'',c:own.slice(1)};else{const o=S.offs.find(x=>x.n===own&&!x.dead);S.items[n]=o?{o:o.n,c:''}:{o:'',c:o?o.c:'낙양'}}});S.offs.forEach(applyItems)}
+const itemsOf=o=>ITEMS.filter(([n])=>S.items&&S.items[n]&&S.items[n].o===o.n);
+function applyItems(o){if(!o.b)o.b={w:o.w,i:o.i,p:o.p,ch:o.ch,ls:o.ls};for(const k in IK)o[k]=o.b[k];itemsOf(o).forEach(([,,b])=>{for(const k in b)o[k]=Math.min(110,o[k]+b[k])})}
+function giveItem(n,o){const prev=S.offs.find(x=>x.n===S.items[n].o);S.items[n]={o:o.n,c:''};if(prev)applyItems(prev);applyItems(o)}
+function dropItems(o,city){itemsOf(o).forEach(([n])=>S.items[n]={o:'',c:city});applyItems(o)}
 const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)));
 function addStats(o,lord){const h=hsh(o.n),x=XS[o.n];
   if(o.ch==null)o.ch=x?x[0]:cl(o.p*.45+o.i*.25+o.w*.2+(h%15)-2,10,95);
@@ -342,7 +362,7 @@ function newGame(pl){
   LORD.forEach(([id,col,nm])=>S.lords[id]={id,col,nm,ruler:id,alive:true});
   for(const [n,d] of Object.entries(CI))S.cities[n]={n,o:d[0],g:d[1],f:d[2],t:d[3],tr:d[4],fa:d[5],co:d[6],df:d[7],lo:d[8],pop:POP[n],tax:20};
   OFF.forEach(([n,w,i,p,l,c])=>S.offs.push(addStats({n,w,i,p,l,c,done:false,dead:false})));
-  mkInit();initRel();S.req=null;sel=citiesOf(pl)[0].n;actor=null;closeSheet();render();vb.w=440;centerOn(sel);
+  mkInit();initItems();initRel();S.req=null;sel=citiesOf(pl)[0].n;actor=null;closeSheet();render();vb.w=440;centerOn(sel);
   sheet(j(lname(pl),'이','가')+' 천하를 노린다',`<p>194년, 한 왕실은 힘을 잃고 군웅이 할거한다. 매달 각 장수는 명령을 하나씩 수행할 수 있다. 중원 ${CITY.length}개 성을 모두 차지하면 승리.</p><p class="hint">매달 인구·세율·상업·민심에 따라 세금이 들어오고 7월에 수확한다. 세율은 성마다 정할 수 있다. 병사는 매달 식량을 소모한다.</p>`);
 }
 
@@ -489,10 +509,10 @@ function panel(){
   let h=`<div class="ch"><h2>${c.n}</h2><span class="chip"><i class="dot" style="background:${lcol(c.o)}"></i>${lname(c.o)}</span>${relTag(c.o)}</div>${ANC[c.n]?`<p class="hint" style="margin:-4px 0 10px">내력: ${ANC[c.n]}</p>`:''}
   <div class="st">${st.map(([k,v])=>`<div><small>${k}</small><b>${typeof v==='number'?fmt(v):v}</b></div>`).join('')}</div>
   <div class="lab">${mine?'명령할 장수 선택':'주둔 장수'}</div>${os.length>1?sortBar():''}
-  <div class="offs">${os.length?os.map(o=>`<button class="off ${o.n===actor?'on':''} ${o.done?'dn':''}" data-o="${o.n}" ${mine?'':'disabled'}>${face(o,36)}<span>${o.n}${S.lords[o.l].ruler===o.n?' (군주)':''}<small>무${o.w} 지${o.i} 정${o.p}${o.done?' 완료':''}</small><small>매${o.ch} 통${o.ls} 충${S.lords[o.l].ruler===o.n?'-':o.loy}</small></span></button>`).join(''):'<span class="hint">없음</span>'}</div>`;
+  <div class="offs">${os.length?os.map(o=>`<button class="off ${o.n===actor?'on':''} ${o.done?'dn':''}" data-o="${o.n}" ${mine?'':'disabled'}>${face(o,36)}<span>${o.n}${S.lords[o.l].ruler===o.n?' (군주)':''}${itemsOf(o).length?` <i class="gem">보${itemsOf(o).length}</i>`:''}<small>무${o.w} 지${o.i} 정${o.p}${o.done?' 완료':''}</small><small>매${o.ch} 통${o.ls} 충${S.lords[o.l].ruler===o.n?'-':o.loy}</small></span></button>`).join(''):'<span class="hint">없음</span>'}</div>`;
   if(mine){
     h+=`<div class="cmds">${CMDS.map(([k,n,d])=>`<button data-k="${k}" ${actor?'':'disabled'}>${n}<small>${d}</small></button>`).join('')}</div>`;
-    h+=`<button data-mkt="1" style="width:100%;margin-top:6px">상인과 거래 (쌀 ${price('r')} · 무기 ${price('w')} · 금값 ${Math.round(S.mk.g*100)})</button><button data-tax="1" style="width:100%;margin-top:6px">세율 조정 (현재 ${c.tax}% · 월 세수 금 ${fmt(taxOf(c))})</button><p class="hint">${actor?`${actor}에게 명령을 내린다.`:'이 성의 장수는 이번 달 명령을 모두 마쳤다.'}${fr.length?' 이 성에 숨은 인재의 소문이 있다.':''}</p>`;
+    h+=`${(()=>{const n=offsIn(c).reduce((a,o)=>a+itemsOf(o).length,0);return `<button data-itm="1" style="width:100%;margin-top:6px">보물 관리 (이 성 보물 ${n}개)</button>`})()}<button data-mkt="1" style="width:100%;margin-top:6px">상인과 거래 (쌀 ${price('r')} · 무기 ${price('w')} · 금값 ${Math.round(S.mk.g*100)})</button><button data-tax="1" style="width:100%;margin-top:6px">세율 조정 (현재 ${c.tax}% · 월 세수 금 ${fmt(taxOf(c))})</button><p class="hint">${actor?`${actor}에게 명령을 내린다.`:'이 성의 장수는 이번 달 명령을 모두 마쳤다.'}${fr.length?' 이 성에 숨은 인재의 소문이 있다.':''}</p>`;
   }else h+=`<p class="hint">인접한 아군 성에서 출진하면 공격할 수 있다.</p>`;
   $('panel').innerHTML=h;
 }
@@ -501,9 +521,26 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.o){actor=b.dataset.o;panel();return}
   if(b.dataset.tax)return taxSheet(C(sel));
   if(b.dataset.mkt)return market(C(sel));
+  if(b.dataset.itm)return itemSheet(C(sel));
   if(b.dataset.k)cmd(b.dataset.k)});
 function spark(i){const hs=S.mk.hist;if(hs.length<2)return '';const v=hs.map(x=>x[i]),mn=Math.min(...v,.8),mx=Math.max(...v,1.2),W=120,H=28;
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block"><path d="M${v.map((y,k)=>`${(k/(v.length-1)*W).toFixed(1)} ${(H-2-(y-mn)/(mx-mn)*(H-4)).toFixed(1)}`).join('L')}" fill="none" stroke="#f3e3b0" stroke-width="1.6"/></svg>`}
+function itemSheet(c){
+  const os=offsIn(c),held=os.flatMap(o=>itemsOf(o).map(it=>[it,o]));
+  if(!held.length)return toast('이 성 장수들이 가진 보물이 없다. 탐색으로 숨은 보물을 찾을 수 있다');
+  sheet(`보물 관리 · ${c.n}`,`<div class="itl">${held.map(([it,o])=>`<div><b>${it[0]}</b> · ${it[1]} · ${ibon(it[2])}<small>${o.n} 소지 · ${it[4]}</small></div>`).join('')}</div>
+    <label for="iti">줄 보물</label><select id="iti">${held.map(([it,o])=>`<option value="${it[0]}">${it[0]} (${o.n})</option>`).join('')}</select>
+    <label for="ito">받을 장수</label><select id="ito">${sortOffs(os).map(o=>`<option value="${o.n}">${o.n} · 충성 ${S.lords[o.l].ruler===o.n?'군주':o.loy}</option>`).join('')}</select>
+    <p class="hint">보물을 받은 장수는 충성이 크게 오르고, 빼앗긴 장수는 충성이 떨어진다.</p>`,'수여',()=>{
+      const n=$('iti').value,to=S.offs.find(x=>x.n===$('ito').value),from=S.offs.find(x=>x.n===S.items[n].o);
+      if(from===to)return toast('이미 그 장수가 가지고 있다');giveItem(n,to);
+      const isR=x=>S.lords[x.l].ruler===x.n;if(!isR(to))to.loy=Math.min(100,to.loy+10);if(from&&!isR(from))from.loy=Math.max(0,from.loy-8);
+      closeSheet();toast(`${j(to.n,'이','가')} ${j(n,'을','를')} 받았다`);render();save(true)});
+}
+function treasures(){
+  const rows=ITEMS.map(it=>{const st=S.items[it[0]],o=st.o?S.offs.find(x=>x.n===st.o):null;
+    return `<tr><td>${it[0]}</td><td>${it[1]}</td><td>${ibon(it[2])}</td><td>${o?`${o.n} (${o.l?lname(o.l):'재야'})`:`행방 묘연 · 소문: ${st.c} 근방`}</td></tr>`}).join('');
+  sheet('보물 목록',`<div class="scroll"><table><tr><th>보물</th><th>종류</th><th>효과</th><th>소재</th></tr>${rows}</table></div><p class="hint">숨겨진 보물은 그 성을 차지하고 '탐색'하면 찾을 수 있다. 지력이 높을수록 잘 찾는다.</p>`)}
 function market(c){
   if(c.co<250)return toast('상업이 250 이상인 성에만 상인이 온다');
   const m=S.mk,tr=i=>{const hs=m.hist;if(hs.length<2)return '';const d=hs[hs.length-1][i]-hs[hs.length-2][i];return d>0.01?' ▲':d<-0.01?' ▼':' –'};
@@ -558,7 +595,9 @@ function cmd(k){
   else if(k==='df'){if(c.g<60)return toast('금이 부족하다');c.g-=60;const v=Math.round(o.p/20+rnd(2,5));c.df=Math.min(100,c.df+v);done(`${o.n}: 성벽 +${v}`)}
   else if(k==='tra'){const v=Math.round(o.ls/12+rnd(2,6));c.tr=Math.min(100,c.tr+v);done(`${o.n}: 훈련 +${v}`)}
   else if(k==='alm'){if(c.f<200)return toast('식량이 부족하다');c.f-=200;const v=Math.round(o.p/25+o.ch/25+rnd(2,5));c.lo=Math.min(100,c.lo+v);done(`${o.n}: 민심 +${v}`)}
-  else if(k==='srch'){const fr=free(c.n);
+  else if(k==='srch'){const hid=ITEMS.filter(([n])=>S.items[n].c===c.n&&!S.items[n].o);
+    if(hid.length&&Math.random()<0.25+o.i/400){const it=hid[rnd(0,hid.length-1)];giveItem(it[0],o);done(`보물 발견! ${o.n}이(가) ${it[0]}을(를) 얻었다 (${ibon(it[2])})`);return}
+    const fr=free(c.n);
     if(fr.length){const f=fr[rnd(0,fr.length-1)];
       if(Math.random()<0.2+o.i/400+o.ch/250){joinL(f,S.pl,o);done(`${j(f.n,'을','를')} 찾아내어 등용했다!`)}
       else done(`${j(f.n,'을','를')} 찾았으나 거절당했다`)}
@@ -740,7 +779,7 @@ function capture(to,L,army,t,tr,log){
   const rem=old?citiesOf(old):[];
   defs.forEach(o=>{const isR=S.lords[old].ruler===o.n;
     if(rem.length&&(isR||Math.random()<0.5)){const d=rem.find(c=>adj(to.n).includes(c.n))||rem[0];o.c=d.n;log.push(`${j(o.n,'이','가')} ${d.n}(으)로 달아났다`)}
-    else if(isR){o.dead=true;log.push(`${o.n}이(가) 사로잡혀 은거했다`)}
+    else if(isR){o.dead=true;dropItems(o,to.n);log.push(`${o.n}이(가) 사로잡혀 은거했다`)}
     else if(Math.random()<(rem.length?0.75:1)*(1-o.loy/110)){joinL(o,L,army[0]);log.push(`${j(o.n,'이','가')} 투항하여 합류했다`)}
     else{o.l='';log.push(`${j(o.n,'이','가')} 재야로 떠났다`)}});
   if(old&&!rem.length){const nm=lname(old);S.lords[old].alive=false;S.offs.filter(o=>o.l===old&&!o.dead).forEach(o=>o.l='');log.push(`${nm} 멸망`);S.log.push(`${nm}이(가) 멸망했다.`)}
@@ -767,6 +806,7 @@ async function ai(){
       if(c.co>=250&&c.f<c.t/100*6&&c.g>120){const u=price('r'),q=Math.floor((c.g-80)/u)*100;if(q>0){c.g-=Math.round(q/100*u);c.f+=q}}
       c.tr=Math.min(100,c.tr+3);if(c.lo<60)c.lo++;
       if(os.length&&Math.random()<0.08){const f=free(c.n)[0];if(f)joinL(f,L.id,os[0])}
+      if(os.length&&Math.random()<0.03){const h=ITEMS.find(([n])=>S.items[n].c===c.n&&!S.items[n].o);if(h){const best=[...os].sort((a,b)=>b.i-a.i)[0];giveItem(h[0],best);S.log.push(`소문: ${lname(L.id)}의 ${j(best.n,'이','가')} ${j(h[0],'을','를')} 손에 넣었다.`)}}
     }}
 }
 async function endTurn(){
@@ -828,7 +868,7 @@ function migrate(){
   LORD.forEach(([id,col,nm])=>{if(!S.lords[id])S.lords[id]={id,col,nm,ruler:id,alive:true};else if(nm)S.lords[id].nm=nm});
   for(const [n,d] of Object.entries(CI))if(!S.cities[n]){const o=d[0]&&S.lords[d[0]].alive?d[0]:'';S.cities[n]={n,o,g:d[1],f:d[2],t:d[3],tr:d[4],fa:d[5],co:d[6],df:d[7],lo:d[8],pop:POP[n],tax:20}}
   for(const c of Object.values(S.cities)){if(c.pop==null)c.pop=POP[c.n]||100000;if(c.tax==null)c.tax=20}mkInit();
-  OFF.forEach(([n,w,i,p,l,c])=>{if(!S.offs.find(o=>o.n===n))S.offs.push({n,w,i,p,l:l&&S.lords[l].alive&&S.cities[c].o===l?l:'',c,done:false,dead:false})});S.offs.forEach(o=>addStats(o));
+  OFF.forEach(([n,w,i,p,l,c])=>{if(!S.offs.find(o=>o.n===n))S.offs.push({n,w,i,p,l:l&&S.lords[l].alive&&S.cities[c].o===l?l:'',c,done:false,dead:false})});S.offs.forEach(o=>addStats(o));initItems();
   if(!S.rel)S.rel={};for(const id in S.lords)if(id!==S.pl&&!S.rel[id])S.rel[id]={v:rnd(30,50),ally:false,truce:0};
 }
 function overview(){
@@ -837,13 +877,13 @@ function overview(){
 }
 function menu(){
   if(!S)return startScreen();
-  sheet('군막',`${overview()}<div class="row"><button id="sv">저장</button><button id="ld">불러오기</button></div><div class="row"><button id="ng">새 게임</button><button id="hp">규칙</button></div><div class="row"><button id="ro">장수 목록</button></div>`);
-  $('sv').onclick=()=>save(false);$('ld').onclick=load;$('ng').onclick=startScreen;$('hp').onclick=help;$('ro').onclick=roster;
+  sheet('군막',`${overview()}<div class="row"><button id="sv">저장</button><button id="ld">불러오기</button></div><div class="row"><button id="ng">새 게임</button><button id="hp">규칙</button></div><div class="row"><button id="ro">장수 목록</button><button id="tre">보물 목록</button></div>`);
+  $('sv').onclick=()=>save(false);$('ld').onclick=load;$('ng').onclick=startScreen;$('hp').onclick=help;$('ro').onclick=roster;$('tre').onclick=treasures;
 }
 function roster(){const all=S.offs.filter(o=>o.l===S.pl&&!o.dead),os=osort?sortOffs(all):[...all].sort((a,b)=>(b.w+b.i+b.p)-(a.w+a.i+a.p));
-  sheet(`장수 목록 · ${os.length}명`,`${sortBar()}<div class="ros">${os.map(o=>`<div>${face(o,64)}<span><b>${o.n}</b><small>무력 ${o.w} · 지력 ${o.i} · 정치 ${o.p}</small><small>매력 ${o.ch} · 통솔 ${o.ls} · 충성 ${S.lords[o.l].ruler===o.n?'군주':o.loy}</small><small>${o.c}</small></span></div>`).join('')}</div><p class="hint">초상은 옛 기록의 인상착의와 나라별 복식을 바탕으로, 비단에 먹선과 옛 안료로 그린 고대 초상화 양식을 흉내 낸 자체 그림입니다.</p>`);
+  sheet(`장수 목록 · ${os.length}명`,`${sortBar()}<div class="ros">${os.map(o=>`<div>${face(o,64)}<span><b>${o.n}</b><small>무력 ${o.w} · 지력 ${o.i} · 정치 ${o.p}</small><small>매력 ${o.ch} · 통솔 ${o.ls} · 충성 ${S.lords[o.l].ruler===o.n?'군주':o.loy}</small><small>${o.c}${itemsOf(o).length?' · '+itemsOf(o).map(x=>x[0]).join(', '):''}</small></span></div>`).join('')}</div><p class="hint">초상은 옛 기록의 인상착의와 나라별 복식을 바탕으로, 비단에 먹선과 옛 안료로 그린 고대 초상화 양식을 흉내 낸 자체 그림입니다.</p>`);
   $('sh').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{setSort(b.dataset.sort);roster()})}
-function help(){sheet('규칙',`<p>장수 한 명은 한 달에 명령 하나. 개간은 7월 수확을, 상업은 매달 금 수입을 늘린다. 민심이 높을수록 수입이 커진다.</p><p>출진은 출진 병력의 1/10만큼 군량이 든다. 전투는 병력, 훈련도, 장수의 무력(피해)과 지력(계략), 수비 측 성벽으로 결정된다. 가끔 일기토가 벌어진다.</p><p>외교: 사신으로 친선(금), 동맹, 정전, 원군 요청, 항복 권고, 동맹 파기를 할 수 있다. 동맹·정전 중에는 서로 공격하지 않는다. 공격하면 그 세력의 우호가 떨어진다.</p><p>일기토: 출진 때 신청하거나 적이 걸어온다. 수동이면 매 합 공격·강타·방어·필살을 고른다(공격은 강타를, 강타는 방어를, 방어는 공격을 이긴다). 지면 그쪽 병사 사기가 크게 떨어지고, 장수가 사로잡힐 수도 있다.</p><p>상인과 무기: 상업 250 이상인 성에서 쌀과 무기를 사고판다(파는 값은 사는 값의 85%). 쌀값·무기값·금값은 매달 변한다. 금값이 오르면 물건이 싸지고, 쌀은 수확기에 싸지며, 전쟁이 잦으면 무기가 비싸진다. 병사 수에 비해 무기가 모자라면 전투력이 최대 25% 떨어지고, 넉넉하면 최대 10% 오른다. 출진하면 무기를 들고 나가고, 성을 함락하면 무기 일부를 노획한다.</p><p>인구와 세금: 월 세수 = 인구 ÷ 1만 × 세율/20 × (0.5 + 상업/1000) × (0.5 + 민심/200). 세율이 30%를 넘으면 민심이 매달 떨어지고 인구가 줄며, 15% 아래면 민심이 오르고 인구가 빨리 는다. 징병한 병사는 인구에서 빠지고, 한 번에 인구의 8%까지만 뽑을 수 있다. 성이 함락되면 인구가 5% 준다.</p><p>능력치: 무력(전투 피해·일기토), 지력(계략·외교), 정치(내정), 매력(등용·시혜·외교·새 신하의 충성), 통솔(이끌 수 있는 병력 = 통솔×120명, 전투 피해, 훈련), 충성(40 아래로 떨어지면 다른 세력으로 가거나 재야로 떠날 수 있다. 포상으로 올리고, 군주의 매력이 높으면 저절로 오른다. 사로잡은 적장은 충성이 낮을수록 투항한다).</p><p>탐색으로 재야 인재를 찾아 등용할 수 있다. 정치·지력이 높은 장수가 유리하다.</p>`)}
+function help(){sheet('규칙',`<p>장수 한 명은 한 달에 명령 하나. 개간은 7월 수확을, 상업은 매달 금 수입을 늘린다. 민심이 높을수록 수입이 커진다.</p><p>출진은 출진 병력의 1/10만큼 군량이 든다. 전투는 병력, 훈련도, 장수의 무력(피해)과 지력(계략), 수비 측 성벽으로 결정된다. 가끔 일기토가 벌어진다.</p><p>외교: 사신으로 친선(금), 동맹, 정전, 원군 요청, 항복 권고, 동맹 파기를 할 수 있다. 동맹·정전 중에는 서로 공격하지 않는다. 공격하면 그 세력의 우호가 떨어진다.</p><p>일기토: 출진 때 신청하거나 적이 걸어온다. 수동이면 매 합 공격·강타·방어·필살을 고른다(공격은 강타를, 강타는 방어를, 방어는 공격을 이긴다). 지면 그쪽 병사 사기가 크게 떨어지고, 장수가 사로잡힐 수도 있다.</p><p>보물: 무기·명마·서적·보물을 가진 장수는 능력치가 오른다. 숨겨진 보물은 그 성에서 '탐색'으로 찾고, '보물 관리'로 다른 장수에게 줄 수 있다(받은 장수 충성 +10, 빼앗긴 장수 -8). 장수가 다른 세력으로 가면 보물도 함께 간다.</p><p>상인과 무기: 상업 250 이상인 성에서 쌀과 무기를 사고판다(파는 값은 사는 값의 85%). 쌀값·무기값·금값은 매달 변한다. 금값이 오르면 물건이 싸지고, 쌀은 수확기에 싸지며, 전쟁이 잦으면 무기가 비싸진다. 병사 수에 비해 무기가 모자라면 전투력이 최대 25% 떨어지고, 넉넉하면 최대 10% 오른다. 출진하면 무기를 들고 나가고, 성을 함락하면 무기 일부를 노획한다.</p><p>인구와 세금: 월 세수 = 인구 ÷ 1만 × 세율/20 × (0.5 + 상업/1000) × (0.5 + 민심/200). 세율이 30%를 넘으면 민심이 매달 떨어지고 인구가 줄며, 15% 아래면 민심이 오르고 인구가 빨리 는다. 징병한 병사는 인구에서 빠지고, 한 번에 인구의 8%까지만 뽑을 수 있다. 성이 함락되면 인구가 5% 준다.</p><p>능력치: 무력(전투 피해·일기토), 지력(계략·외교), 정치(내정), 매력(등용·시혜·외교·새 신하의 충성), 통솔(이끌 수 있는 병력 = 통솔×120명, 전투 피해, 훈련), 충성(40 아래로 떨어지면 다른 세력으로 가거나 재야로 떠날 수 있다. 포상으로 올리고, 군주의 매력이 높으면 저절로 오른다. 사로잡은 적장은 충성이 낮을수록 투항한다).</p><p>탐색으로 재야 인재를 찾아 등용할 수 있다. 정치·지력이 높은 장수가 유리하다.</p>`)}
 function startScreen(){
   const has=!!store.get();
   sheet('천하쟁패 194 · 군주 선택',`<p class="hint">194년 군웅할거. 원작 게임의 데이터·그림은 쓰지 않은 자체 제작판이다.</p>${has?'<div class="row" style="margin-top:0;margin-bottom:12px"><button id="cont" class="pri">이어하기</button></div>':''}
