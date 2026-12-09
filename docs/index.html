@@ -157,6 +157,7 @@ th{color:var(--mut);font-weight:400;font-size:13px}
 #taci{width:300px;overflow:auto;padding:10px 12px;border-left:1px solid var(--ln);font-size:14px;line-height:1.5;padding-right:max(12px,env(safe-area-inset-right))}
 .tday{font:700 16px "Gowun Batang",serif;margin-bottom:6px}.tsum{margin:8px 0;font-size:13px}
 .tleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mut)}.tleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+.tduel{display:grid;gap:4px;margin:6px 0}.tduel button{min-height:36px;font-size:13px;border-color:#e8a23a}
 .tlog{margin-top:8px;font-size:12.5px;color:#d9e2da}.tlog p{margin:0 0 3px}
 @media (orientation:portrait){.tbody{flex-direction:column}#taci{width:auto;border-left:0;border-top:1px solid var(--ln);max-height:38dvh}}
 </style>
@@ -851,7 +852,7 @@ function capture(to,L,army,t,tr,log){
 
 /* ---------- 전장(전술 전투) ---------- */
 const BASE={b:2,g:2,x:2,k:5},MAXMP={b:5,g:4,x:4,k:8},TUN={b:'보병',g:'궁병',x:'연노',k:'기병'},TGL={b:'보',g:'궁',x:'노',k:'기'};
-const TW=21,TH=15,TCS=2.4,TDAYS=15;
+const TW=21,TH=15,TCS=2.4,TDAYS=30;
 const TER={p:['평야',1,1,'#cfdca0'],f:['숲',1,.85,'#86a96c'],m:['산',2,.75,'#b4966a'],r:['강',99,1.1,'#72aacb'],s:['바다',0,1,'#5f8fb0'],d:['사막',1,1,'#e6d29a'],c:['성',1,1,'#d9c79c']};
 let TGEO=null;
 function tgeo(){if(TGEO)return TGEO;const pp=a=>a.map(([lo,la])=>P(lo,la));
@@ -891,6 +892,8 @@ function tactical(P0){return new Promise(res=>{
   const occupied=new Set();const place=(list,cells)=>{let k=0;list.forEach(u=>{while(k<cells.length&&occupied.has(cells[k].join()))k++;const c=cells[k%cells.length]||cells[0];u.i=c[0];u.j=c[1];occupied.add(c.join());k++})};
   const U=[...mkStacks(P0.ac,P0.army,'A',F.sp),...mkStacks(P0.dc,P0.ds,'D',F.dsp)];
   place(U.filter(u=>u.side==='A'),F.sp);place(U.filter(u=>u.side==='D'),F.dsp);
+  U.forEach(u=>u.mo=cl(55+(u.side==='A'?P0.from.tr:P0.to.tr)/3+(u.o?Math.round((u.o.ls-60)/5):0),30,95));let autoMode=false,tbusy=false;
+  const moAdd=(u,v)=>{u.mo=cl(u.mo+v,0,100)};
   const log=[`${P0.to.n} 전장: 공격 ${U.filter(u=>u.side==='A').length}부대, 수비 ${U.filter(u=>u.side==='D').length}부대`];
   let day=1,turn='A',sel=null,mode=null,ended=false;
   const at=(i,j)=>U.find(u=>u.tr>0&&u.i===i&&u.j===j);
@@ -908,34 +911,50 @@ function tactical(P0){return new Promise(res=>{
     let m=MU[ta][td]*(a.t==='x'?XBP:1);if(a.t==='k'&&G[a.j][a.i]==='p')m*=1.2;if((a.t==='g'||a.t==='x')&&cheb(a.i,a.j,d.i,d.j)===2)m*=.9;
     let tdef=TER[ter][2];if(ter==='c'&&d.side==='D')tdef=1/(1+P0.to.df/120);
     const tr=a.side==='A'?P0.from.tr:P0.to.tr,arm=a.side==='A'?P0.armA:P0.armD,tac=!counter&&Math.random()<Math.max(.05,(sa.i-sd.i+30)/220)?1.5:1;
-    const dmg=Math.max(10,Math.round(a.tr*.16*(.6+tr/250)*(1+(sa.w-sd.w)/250)*(1+((sa.ls||40)-(sd.ls||40))/220)*m*tdef*arm*tac*(counter?.5:1)*rf()));
-    d.tr=Math.max(0,d.tr-dmg);return[dmg,tac>1]}
-  function attack(a,d){const [dm,tc]=hit(a,d,false);let s=`${day}일: ${st(a).n}(${TUN[a.t]}) → ${st(d).n}(${TUN[d.t]}) ${fmt(dm)}${tc?' · 계략 적중':''}`;
+    const dmg=Math.max(10,Math.round(a.tr*.16*(.6+tr/250)*(1+(sa.w-sd.w)/250)*(1+((sa.ls||40)-(sd.ls||40))/220)*m*tdef*arm*tac*(.5+a.mo/200)*(counter?.5:1)*rf()));
+    d.tr=Math.max(0,d.tr-dmg);moAdd(d,-Math.round(dmg/Math.max(1,d.tr0)*25));return[dmg,tac>1]}
+  function attack(a,d){const [dm,tc]=hit(a,d,false);let s=`${day}턴: ${st(a).n}(${TUN[a.t]}) → ${st(d).n}(${TUN[d.t]}) ${fmt(dm)}${tc?' · 계략 적중':''}`;
     if(d.tr>0&&cheb(a.i,a.j,d.i,d.j)<=rng(d)){const [cm]=hit(d,a,true);s+=` / 반격 ${fmt(cm)}`}
-    if(d.tr<=0)s+=` · ${st(d).n} 부대 궤멸`;if(a.tr<=0)s+=` · ${st(a).n} 부대 궤멸`;log.push(s)}
+    log.push(s);if(d.tr<=0)wiped(d,a.side);if(a.tr<=0)wiped(a,d.side);routs()}
+  function wiped(u,ks){log.push(`${st(u).n} 부대 전멸! ${u.side==='A'?'공격':'수비'}군 사기 -10, ${ks==='A'?'공격':'수비'}군 사기 +5`);alive(u.side).forEach(x=>moAdd(x,-10));alive(ks).forEach(x=>moAdd(x,5))}
+  function routs(){U.filter(u=>u.tr>0&&u.mo<=0).forEach(u=>{u.fled=(u.fled||0)+u.tr;u.tr=0;log.push(`${st(u).n} 부대가 사기를 잃고 패주했다`)})}
   function moveTo(u,i,j){if(u.i!==i||u.j!==j){const rc=reachU(u).get(i+','+j)||0;u.left=(u.left??mpOf(u))-rc;u.i=i;u.j=j;u.mvd=true}}
   const alive=s=>U.filter(u=>u.tr>0&&u.side===s);
+  const avgMo=s=>{const a=alive(s);return a.length?Math.round(a.reduce((t,u)=>t+u.mo,0)/a.length):0};
   const castleTaken=()=>alive('D').every(u=>G[u.j][u.i]!=='c')&&alive('A').some(u=>G[u.j][u.i]==='c');
   function check(){if(!alive('D').length)return finish(true,'수비군이 모두 무너졌다');if(!alive('A').length)return finish(false,'공격군이 모두 무너졌다');if(turn==='A'&&castleTaken())return finish(true,'공격군이 성을 점령했다');return false}
-  function finish(win,why){if(ended)return true;ended=true;log.push(why);const aLeft={b:0,g:0,x:0,k:0};alive('A').forEach(u=>aLeft[u.t]+=u.tr);
-    $('tac').classList.remove('open');res({win,aLeft,dLeft:alive('D').reduce((s,u)=>s+u.tr,0),log});return true}
-  function startSide(s){U.filter(u=>u.side===s&&u.tr>0).forEach(u=>{u.bank=u.mvd?0:Math.min(MAXMP[u.t]-BASE[u.t],u.bank+1);u.mvd=false;u.done=false;u.left=undefined})}
+  function finish(win,why){if(ended)return true;ended=true;log.push(why);const aLeft={b:0,g:0,x:0,k:0};U.filter(u=>u.side==='A').forEach(u=>aLeft[u.t]+=u.tr+(u.fled||0));
+    $('tac').classList.remove('open');res({win,aLeft,dLeft:U.filter(u=>u.side==='D').reduce((s,u)=>s+u.tr+(u.fled||0),0),log});return true}
+  function startSide(s){U.filter(u=>u.side===s&&u.tr>0).forEach(u=>{if(!u.mvd)moAdd(u,2);u.bank=u.mvd?0:Math.min(MAXMP[u.t]-BASE[u.t],u.bank+1);u.mvd=false;u.done=false;u.left=undefined})}
+  // 부대 접촉 일기토
+  const duelable=(a,b)=>a.o&&b.o&&a.tr>0&&b.tr>0&&cheb(a.i,a.j,b.i,b.j)===1;
+  async function runDuel(me,foe,manual){const r=await duelUI(me.o,foe.o,manual);const W=r==='a'?me:r==='b'?foe:null,Lz=r==='a'?foe:r==='b'?me:null;
+    if(!W){log.push(`${day}턴: 일기토 ${me.o.n} 대 ${foe.o.n} — 무승부`);return}
+    moAdd(W,10);moAdd(Lz,-15);Lz.tr=Math.round(Lz.tr*.9);log.push(`${day}턴: 일기토 ${W.o.n} 승리! ${Lz.o.n} 부대 사기 -15·병력 -10%, ${W.o.n} 부대 사기 +10`);routs()}
+  async function playerDuel(a,b){if(tbusy)return;tbusy=true;
+    if(b.o.w+rnd(0,20)<a.o.w-5){moAdd(b,-20);log.push(`${day}턴: ${j(b.o.n,'이','가')} ${a.o.n}의 일기토를 거절했다. ${b.o.n} 부대 사기 -20`);routs()}
+    else{const q=await ask('일기토',`<p>${j(b.o.n,'이','가')} 일기토에 응했다. ${a.o.n}(무력 ${a.o.w}) 대 ${b.o.n}(무력 ${b.o.w})</p>`,[['man','수동',true],['auto','자동']]);await runDuel(a,b,q.id==='man')}
+    a.done=true;sel=null;tbusy=false;if(!check())draw()}
+  async function aiChallenge(u){if(autoMode||!u.o)return;const t=U.find(x=>x.side===mine&&duelable(u,x));if(!t||Math.random()>.2)return;
+    const q=await ask('일기토',`<p><b>${u.o.n}</b>(무력 ${u.o.w})이(가) ${t.o.n}(무력 ${t.o.w}) 부대에 일기토를 걸어왔다.</p><p class="hint">거절하면 ${t.o.n} 부대의 사기가 20 떨어진다.</p>`,[['man','수동',true],['auto','자동'],['no','거절']]);
+    if(q.id==='no'){moAdd(t,-20);log.push(`${day}턴: ${t.o.n} 부대가 일기토를 거절해 사기 -20`);routs()}else await runDuel(t,u,q.id==='man')}
   // 컴퓨터 쪽 지휘
   function distMap(goals){const d=Array.from({length:TH},()=>Array(TW).fill(1e9)),q=[];goals.forEach(([i,j])=>{d[j][i]=0;q.push([i,j])});
     while(q.length){q.sort((a,b)=>d[a[1]][a[0]]-d[b[1]][b[0]]);const [i,j]=q.shift();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=TW||nj>=TH)continue;const t=G[nj][ni];if(t==='s')continue;const c=t==='r'?3:TER[t][1],nd=d[j][i]+c;if(nd<d[nj][ni]){d[nj][ni]=nd;q.push([ni,nj])}}}return d}
-  function aiSide(s){const foes=alive(s==='A'?'D':'A');if(!foes.length)return;
+  async function aiSide(s){const foes=alive(s==='A'?'D':'A');if(!foes.length)return;
     const goal=s==='A'?[...F.castle,...foes.map(f=>[f.i,f.j])]:foes.map(f=>[f.i,f.j]);
-    for(const u of alive(s)){if(ended)return;let tg=targets(u);
+    for(const u of alive(s)){if(ended||u.tr<=0)return;let tg=targets(u);
       if(!tg.length){const near=foes.some(f=>f.tr>0&&cheb(u.i,u.j,f.i,f.j)<=5);
         if(s==='A'||near||G[u.j][u.i]!=='c'){const dm=distMap(s==='A'&&u.t!=='g'&&u.t!=='x'?goal:foes.filter(f=>f.tr>0).map(f=>[f.i,f.j]));let best=null,bv=dm[u.j][u.i];
           for(const [k] of reachU(u)){const [i,j]=k.split(',').map(Number);let v=dm[j][i];if((u.t==='g'||u.t==='x')&&foes.some(f=>f.tr>0&&cheb(i,j,f.i,f.j)===1))v+=2;if(s==='D'&&G[j][i]==='c')v-=.5;if(v<bv){bv=v;best=[i,j]}}
           if(best)moveTo(u,best[0],best[1])}tg=targets(u)}
+      if(u.o&&!autoMode&&U.some(x=>x.side===mine&&duelable(u,x))){await aiChallenge(u);if(check())return;if(u.tr<=0)continue;tg=targets(u)}
       if(tg.length){tg.sort((a,b)=>a.tr-b.tr);attack(u,tg[0]);if(check())return}}}
-  function endSide(){if(ended)return;if(check())return;
-    if(turn==='A'){turn='D';startSide('D');if(mine!=='D'){aiSide('D');if(check())return;turn='A';day++;if(day>TDAYS)return finish(false,`${TDAYS}일이 지나도록 성을 떨어뜨리지 못해 군량이 바닥났다`);startSide('A');if(mine!=='A'){return endSide()}}}
-    else{turn='A';day++;if(day>TDAYS)return finish(false,`${TDAYS}일이 지나도록 성을 떨어뜨리지 못해 군량이 바닥났다`);startSide('A');if(mine!=='A'){aiSide('A');if(check())return;turn='D';startSide('D')}}
-    sel=null;draw()}
-  function autoAll(){let guard=0;while(!ended&&guard++<200){aiSide(turn);if(check())break;if(turn==='A'){turn='D';startSide('D')}else{turn='A';day++;if(day>TDAYS){finish(false,`${TDAYS}일이 지나도록 성을 떨어뜨리지 못해 군량이 바닥났다`);break}startSide('A')}}}
+  async function endSide(){if(ended||tbusy)return;if(check())return;tbusy=true;sel=null;
+    if(turn==='A'){turn='D';startSide('D');draw();await aiSide('D');if(check())return;turn='A';day++;if(day>TDAYS)return finish(false,`${TDAYS}턴이 지나도록 성을 떨어뜨리지 못해 군량이 바닥났다`);startSide('A')}
+    else{turn='A';day++;if(day>TDAYS)return finish(false,`${TDAYS}턴이 지나도록 성을 떨어뜨리지 못해 군량이 바닥났다`);startSide('A');draw();await aiSide('A');if(check())return;turn='D';startSide('D')}
+    tbusy=false;draw()}
+  async function autoAll(){if(tbusy)return;autoMode=true;tbusy=true;let guard=0;while(!ended&&guard++<200){await aiSide(turn);if(check())break;if(turn==='A'){turn='D';startSide('D')}else{turn='A';day++;if(day>TDAYS){finish(false,`${TDAYS}턴이 지나도록 성을 떨어뜨리지 못해 군량이 바닥났다`);break}startSide('A')}}}
   // 그리기
   const colA=lcol(P0.atkL)||'#888',colD=P0.defL?lcol(P0.defL):'#8d8676';
   function draw(){if(ended)return;const R=sel?reachU(sel):new Map(),T=sel&&!sel.done?targets(sel):[];
@@ -951,15 +970,17 @@ function tactical(P0){return new Promise(res=>{
       s+=`<g data-u="${u.id}"><rect x="${x+.5}" y="${y+.5}" width="9" height="9" rx="1.4" fill="${c}" stroke="${u===sel?'#fff':tgt?'#ff3b30':'#1a120c'}" stroke-width="${u===sel||tgt?1.1:.5}" opacity="${me&&u.done?.55:1}"/>
       <use href="#ic-${u.t}" x="${x+2.6}" y="${y+.8}" width="4.8" height="4.8"/>
       <text x="${x+5}" y="${y+8.2}" text-anchor="middle" ${nm.length>3?'textLength="8.4" lengthAdjust="spacingAndGlyphs" ':''}style="font:700 ${nm.length>3?2.6:nm.length>2?2.9:3.2}px Noto Sans KR,sans-serif;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:.45px">${nm}</text>
-      <rect x="${x+1.2}" y="${y+8.7}" width="7.6" height=".6" fill="#00000077"/><rect x="${x+1.2}" y="${y+8.7}" width="${(7.6*u.tr/u.tr0).toFixed(2)}" height=".6" fill="#f3e3b0"/></g>`}
+      <rect x="${x+.9}" y="${y+1}" width=".7" height="7.4" fill="#00000077"/><rect x="${x+.9}" y="${y+1+7.4*(1-u.mo/100)}" width=".7" height="${(7.4*u.mo/100).toFixed(2)}" fill="${u.mo>60?'#7fd18b':u.mo>30?'#f0c94a':'#ff5a4a'}"/><rect x="${x+1.2}" y="${y+8.7}" width="7.6" height=".6" fill="#00000077"/><rect x="${x+1.2}" y="${y+8.7}" width="${(7.6*u.tr/u.tr0).toFixed(2)}" height=".6" fill="#f3e3b0"/></g>`}
     $('tacb').innerHTML=s;
-    const info=sel?`<b>${st(sel).n}</b> · ${TUN[sel.t]} ${fmt(sel.tr)}명<br>이동력 ${sel.left??mpOf(sel)} (기본 ${BASE[sel.t]}, 저축 ${sel.bank}, 최대 ${MAXMP[sel.t]}) · 지형 ${TER[G[sel.j][sel.i]][0]}${sel.o?`<br>무력 ${sel.o.w} 지력 ${sel.o.i} 통솔 ${sel.o.ls}`:''}`:'내 부대를 눌러 고르고, 파란 칸으로 이동한 뒤 빨간 테두리 적을 눌러 공격한다.';
-    $('taci').innerHTML=`<div class="tday">${day}일째 / ${TDAYS}일 · ${turn===mine?'아군 차례':'적군 차례'}</div><div>${info}</div>
-      <div class="tsum"><span style="color:${colA}">■</span> 공격 ${fmt(alive('A').reduce((s,u)=>s+u.tr,0))} · <span style="color:${colD}">■</span> 수비 ${fmt(alive('D').reduce((s,u)=>s+u.tr,0))}</div>
+    const duelT=sel&&!sel.done&&sel.o?U.filter(e=>e.side!==mine&&duelable(sel,e)):[];
+    const info=sel?`<b>${st(sel).n}</b> · ${TUN[sel.t]} ${fmt(sel.tr)}명 · 사기 ${sel.mo}<br>이동력 ${sel.left??mpOf(sel)} (기본 ${BASE[sel.t]}, 저축 ${sel.bank}, 최대 ${MAXMP[sel.t]}) · 지형 ${TER[G[sel.j][sel.i]][0]}${sel.o?`<br>무력 ${sel.o.w} 지력 ${sel.o.i} 통솔 ${sel.o.ls}`:''}`:'내 부대를 눌러 고르고, 파란 칸으로 이동한 뒤 빨간 테두리 적을 눌러 공격한다.';
+    $('taci').innerHTML=`<div class="tday">${day}턴 / ${TDAYS}턴 · ${turn===mine?'아군 차례':'적군 차례'}</div><div>${info}</div>
+      ${duelT.length?`<div class="tduel">${duelT.map(e=>`<button data-duel="${e.id}">일기토 신청: ${e.o.n} (무력 ${e.o.w})</button>`).join('')}</div>`:''}<div class="tsum"><span style="color:${colA}">■</span> 공격 ${fmt(alive('A').reduce((s,u)=>s+u.tr,0))} (사기 ${avgMo('A')}) · <span style="color:${colD}">■</span> 수비 ${fmt(alive('D').reduce((s,u)=>s+u.tr,0))} (사기 ${avgMo('D')})</div>
       <div class="tleg">${['b','g','x','k'].map(t=>`<span><svg width="14" height="14" viewBox="0 0 10 10" style="vertical-align:-3px;background:#555;border-radius:2px"><use href="#ic-${t}"/></svg> ${TUN[t]}</span>`).join('')}</div><div class="tleg" style="margin-top:4px">${['p','f','m','r','d','c'].map(t=>`<span><i style="background:${TER[t][3]}"></i>${TER[t][0]}${t==='m'?' (이동 2)':t==='r'?' (이동력 모두)':''}</span>`).join('')}</div>
       <div class="tlog">${log.slice(-5).map(x=>`<p>${x}</p>`).join('')}</div>`;
     $('tacwait').disabled=!sel||sel.done;}
-  $('tacb').onclick=e=>{if(ended||turn!==mine)return;const g=e.target.closest('[data-u]'),cell=e.target.closest('[data-c]');
+  $('taci').onclick=e=>{const b=e.target.closest('[data-duel]');if(!b||ended||turn!==mine||!sel)return;const t=U.find(x=>x.id===b.dataset.duel);if(t&&duelable(sel,t))playerDuel(sel,t)};
+  $('tacb').onclick=e=>{if(ended||turn!==mine||tbusy)return;const g=e.target.closest('[data-u]'),cell=e.target.closest('[data-c]');
     if(g){const u=U.find(x=>x.id===g.dataset.u);if(u.side===mine){if(!u.done){sel=u}draw();return}
       if(sel&&!sel.done&&targets(sel).includes(u)){attack(sel,u);sel.done=true;sel=null;if(check())return;draw()}return}
     if(cell&&sel&&!sel.done){const [i,j]=cell.dataset.c.split(',').map(Number);if(reachU(sel).has(i+','+j)){moveTo(sel,i,j);if(!targets(sel).length&&sel.left<=0)sel.done=true;draw()}}};
@@ -969,7 +990,7 @@ function tactical(P0){return new Promise(res=>{
   $('tacflee').onclick=()=>{finish(mine!=='A',mine==='A'?'공격군이 퇴각했다':'수비군이 성을 버리고 달아났다')};
   $('tact').textContent=`${P0.to.n} 전장 · ${iA?'공격':'수비'}`;
   $('tac').classList.add('open');startSide('A');
-  if(mine==='D'){aiSide('A');if(!check()){turn='D';startSide('D')}}
+  if(mine==='D'){tbusy=true;(async()=>{await aiSide('A');if(!check()){turn='D';startSide('D');tbusy=false;draw()}})()}
   draw();
 })}
 
@@ -1096,7 +1117,7 @@ function menu(){
 function roster(){const all=S.offs.filter(o=>o.l===S.pl&&!o.dead),os=osort?sortOffs(all):[...all].sort((a,b)=>(b.w+b.i+b.p)-(a.w+a.i+a.p));
   sheet(`장수 목록 · ${os.length}명`,`${sortBar()}<div class="ros">${os.map(o=>`<div>${face(o,64)}<span><b>${o.n}</b><small>무력 ${o.w} · 지력 ${o.i} · 정치 ${o.p}</small><small>매력 ${o.ch} · 통솔 ${o.ls} · 충성 ${S.lords[o.l].ruler===o.n?'군주':o.loy}</small><small>${o.c}${itemsOf(o).length?' · '+itemsOf(o).map(x=>x[0]).join(', '):''}</small></span></div>`).join('')}</div><p class="hint">초상은 옛 기록의 인상착의와 나라별 복식을 바탕으로, 비단에 먹선과 옛 안료로 그린 고대 초상화 양식을 흉내 낸 자체 그림입니다.</p>`);
   $('sh').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{setSort(b.dataset.sort);roster()})}
-function help(){sheet('규칙',`<p>장수 한 명은 한 달에 명령 하나. 개간은 7월 수확을, 상업은 매달 금 수입을 늘린다. 민심이 높을수록 수입이 커진다.</p><p>출진은 출진 병력의 1/10만큼 군량이 든다. 전투는 병력, 훈련도, 장수의 무력(피해)과 지력(계략), 수비 측 성벽으로 결정된다. 가끔 일기토가 벌어진다.</p><p>외교: 사신으로 친선(금), 동맹, 정전, 원군 요청, 항복 권고, 동맹 파기를 할 수 있다. 동맹·정전 중에는 서로 공격하지 않는다. 공격하면 그 세력의 우호가 떨어진다.</p><p>일기토: 출진 때 신청하거나 적이 걸어온다. 수동이면 매 합 공격·강타·방어·필살을 고른다(공격은 강타를, 강타는 방어를, 방어는 공격을 이긴다). 지면 그쪽 병사 사기가 크게 떨어지고, 장수가 사로잡힐 수도 있다.</p><p>병종: 보병·궁병·기병. 보병은 기병에, 궁병은 보병에, 기병은 궁병에 강하다(1.3배, 반대는 0.8배). 성을 칠 때 기병은 힘이 15% 줄고, 성을 지키는 궁병은 15% 강해진다. 기병 적성 장수(마초·여포·조운 등), 궁병 적성(황충·하후연 등), 보병 적성(관우·장비 등)이 그 병종을 이끌면 더 강하다. 성에는 병사로만 있고, 출진할 때 병종을 편성한다. 활은 일반 활과 연노 두 가지다. 연노(잇달아 쏘는 쇠뇌)를 든 궁병은 일반 궁병보다 1.4배 강하며, 연노는 고구려 국내성·백제 위례성·신라 금성에서만 만든다('연노 제작' 명령, 매달 조금씩 저절로도 늘어난다). 상인은 연노를 팔지 않으니 그 성들을 차지하거나 성을 함락해 노획해야 한다. 궁병은 성의 활 수, 기병은 말 수만큼만 편성할 수 있고 나머지는 보병이 된다. 활과 말은 상인에게서 사고, 북방 성(무위·운중·북평·양평·남피·국내성·진양)에서는 매달 말이 늘어난다. 싸우다 죽은 궁병·기병만큼 활과 말도 잃고, 성을 함락하면 그 성의 활·말 30%를 노획한다. 수비군은 활·말이 있는 만큼 궁병(최대 40%)과 기병(최대 30%)으로 싸운다.</p><p>전장: 아군이 싸우는 전투는 직접 지휘하거나 자동으로 할 수 있다. 직접 지휘하면 그 성 주변의 실제 지형을 지도 자료에서 읽어 만든 격자 전장이 열린다(평야·숲·산·강·바다·성). 보병·궁병·연노·기병 부대를 움직이고 공격한다. 이동력은 보병 2·궁병 2·기병 5이고, 그 턴에 움직이지 않은 부대는 다음 턴 이동력이 1 늘어난다(최대 보병 5·궁병 4·기병 8). 산은 이동 비용이 2배, 강은 들어가면 남은 이동력을 모두 쓴다. 궁병·연노는 2칸 떨어진 적도 쏠 수 있고, 근접 공격을 받은 부대는 반격한다. 기병은 평야에서 20% 강하고, 산·숲에 있는 부대는 피해를 덜 받는다. 공격군은 15일 안에 성 칸을 점령하거나 수비군을 없애야 이긴다.</p><p>강과 선박: 지도에서 파란 점선과 배 표시가 있는 길은 강을 건너는 길이다. 선박 1척에 100명이 타므로, 건너는 병력만큼 선박이 있어야 이동·출진할 수 있다(배는 출발 성에 남는다). 강을 건너 공격하면 상륙전이라 힘이 10% 준다. 강에 닿은 성에서 '조선'으로 배를 만든다.</p><p>보물: 무기·명마·서적·보물을 가진 장수는 능력치가 오른다. 숨겨진 보물은 그 성에서 '탐색'으로 찾고, '보물 관리'로 다른 장수에게 줄 수 있다(받은 장수 충성 +10, 빼앗긴 장수 -8). 장수가 다른 세력으로 가면 보물도 함께 간다.</p><p>상인과 무기: 상업 250 이상인 성에서 쌀과 무기를 사고판다(파는 값은 사는 값의 85%). 쌀값·무기값·금값은 매달 변한다. 금값이 오르면 물건이 싸지고, 쌀은 수확기에 싸지며, 전쟁이 잦으면 무기가 비싸진다. 병사 수에 비해 무기가 모자라면 전투력이 최대 25% 떨어지고, 넉넉하면 최대 10% 오른다. 출진하면 무기를 들고 나가고, 성을 함락하면 무기 일부를 노획한다.</p><p>인구와 세금: 월 세수 = 인구 ÷ 1만 × 세율/20 × (0.5 + 상업/1000) × (0.5 + 민심/200). 세율이 30%를 넘으면 민심이 매달 떨어지고 인구가 줄며, 15% 아래면 민심이 오르고 인구가 빨리 는다. 징병한 병사는 인구에서 빠지고, 한 번에 인구의 8%까지만 뽑을 수 있다. 성이 함락되면 인구가 5% 준다.</p><p>능력치: 무력(전투 피해·일기토), 지력(계략·외교), 정치(내정), 매력(등용·시혜·외교·새 신하의 충성), 통솔(이끌 수 있는 병력 = 통솔×120명, 전투 피해, 훈련), 충성(40 아래로 떨어지면 다른 세력으로 가거나 재야로 떠날 수 있다. 포상으로 올리고, 군주의 매력이 높으면 저절로 오른다. 사로잡은 적장은 충성이 낮을수록 투항한다).</p><p>탐색으로 재야 인재를 찾아 등용할 수 있다. 정치·지력이 높은 장수가 유리하다.</p>`)}
+function help(){sheet('규칙',`<p>장수 한 명은 한 달에 명령 하나. 개간은 7월 수확을, 상업은 매달 금 수입을 늘린다. 민심이 높을수록 수입이 커진다.</p><p>출진은 출진 병력의 1/10만큼 군량이 든다. 전투는 병력, 훈련도, 장수의 무력(피해)과 지력(계략), 수비 측 성벽으로 결정된다. 가끔 일기토가 벌어진다.</p><p>외교: 사신으로 친선(금), 동맹, 정전, 원군 요청, 항복 권고, 동맹 파기를 할 수 있다. 동맹·정전 중에는 서로 공격하지 않는다. 공격하면 그 세력의 우호가 떨어진다.</p><p>일기토: 출진 때 신청하거나 적이 걸어온다. 수동이면 매 합 공격·강타·방어·필살을 고른다(공격은 강타를, 강타는 방어를, 방어는 공격을 이긴다). 지면 그쪽 병사 사기가 크게 떨어지고, 장수가 사로잡힐 수도 있다.</p><p>병종: 보병·궁병·기병. 보병은 기병에, 궁병은 보병에, 기병은 궁병에 강하다(1.3배, 반대는 0.8배). 성을 칠 때 기병은 힘이 15% 줄고, 성을 지키는 궁병은 15% 강해진다. 기병 적성 장수(마초·여포·조운 등), 궁병 적성(황충·하후연 등), 보병 적성(관우·장비 등)이 그 병종을 이끌면 더 강하다. 성에는 병사로만 있고, 출진할 때 병종을 편성한다. 활은 일반 활과 연노 두 가지다. 연노(잇달아 쏘는 쇠뇌)를 든 궁병은 일반 궁병보다 1.4배 강하며, 연노는 고구려 국내성·백제 위례성·신라 금성에서만 만든다('연노 제작' 명령, 매달 조금씩 저절로도 늘어난다). 상인은 연노를 팔지 않으니 그 성들을 차지하거나 성을 함락해 노획해야 한다. 궁병은 성의 활 수, 기병은 말 수만큼만 편성할 수 있고 나머지는 보병이 된다. 활과 말은 상인에게서 사고, 북방 성(무위·운중·북평·양평·남피·국내성·진양)에서는 매달 말이 늘어난다. 싸우다 죽은 궁병·기병만큼 활과 말도 잃고, 성을 함락하면 그 성의 활·말 30%를 노획한다. 수비군은 활·말이 있는 만큼 궁병(최대 40%)과 기병(최대 30%)으로 싸운다.</p><p>전장: 아군이 싸우는 전투는 직접 지휘하거나 자동으로 할 수 있다. 직접 지휘하면 그 성 주변의 실제 지형을 지도 자료에서 읽어 만든 격자 전장이 열린다(평야·숲·산·강·바다·성). 보병·궁병·연노·기병 부대를 움직이고 공격한다. 이동력은 보병 2·궁병 2·기병 5이고, 그 턴에 움직이지 않은 부대는 다음 턴 이동력이 1 늘어난다(최대 보병 5·궁병 4·기병 8). 산은 이동 비용이 2배, 강은 들어가면 남은 이동력을 모두 쓴다. 궁병·연노는 2칸 떨어진 적도 쏠 수 있고, 근접 공격을 받은 부대는 반격한다. 기병은 평야에서 20% 강하고, 산·숲에 있는 부대는 피해를 덜 받는다. 공격군은 30턴 안에 성 칸을 점령하거나 수비군을 없애야 이긴다. 부대마다 사기(왼쪽 세로 막대)가 있어 피해를 입으면 떨어지고, 사기가 낮을수록 공격력이 약해지며 0이 되면 패주한다. 부대가 전멸하면 같은 편 남은 부대의 사기가 10 떨어지고, 전멸시킨 쪽 부대들의 사기가 5 오른다. 장수가 맡은 부대끼리 맞닿으면 일기토를 신청할 수 있고, 거절한 부대는 사기가 20 떨어진다. 일기토에서 진 부대는 사기 -15, 병력 -10%, 이긴 부대는 사기 +10. 움직이지 않고 쉰 부대는 사기가 2 오른다.</p><p>강과 선박: 지도에서 파란 점선과 배 표시가 있는 길은 강을 건너는 길이다. 선박 1척에 100명이 타므로, 건너는 병력만큼 선박이 있어야 이동·출진할 수 있다(배는 출발 성에 남는다). 강을 건너 공격하면 상륙전이라 힘이 10% 준다. 강에 닿은 성에서 '조선'으로 배를 만든다.</p><p>보물: 무기·명마·서적·보물을 가진 장수는 능력치가 오른다. 숨겨진 보물은 그 성에서 '탐색'으로 찾고, '보물 관리'로 다른 장수에게 줄 수 있다(받은 장수 충성 +10, 빼앗긴 장수 -8). 장수가 다른 세력으로 가면 보물도 함께 간다.</p><p>상인과 무기: 상업 250 이상인 성에서 쌀과 무기를 사고판다(파는 값은 사는 값의 85%). 쌀값·무기값·금값은 매달 변한다. 금값이 오르면 물건이 싸지고, 쌀은 수확기에 싸지며, 전쟁이 잦으면 무기가 비싸진다. 병사 수에 비해 무기가 모자라면 전투력이 최대 25% 떨어지고, 넉넉하면 최대 10% 오른다. 출진하면 무기를 들고 나가고, 성을 함락하면 무기 일부를 노획한다.</p><p>인구와 세금: 월 세수 = 인구 ÷ 1만 × 세율/20 × (0.5 + 상업/1000) × (0.5 + 민심/200). 세율이 30%를 넘으면 민심이 매달 떨어지고 인구가 줄며, 15% 아래면 민심이 오르고 인구가 빨리 는다. 징병한 병사는 인구에서 빠지고, 한 번에 인구의 8%까지만 뽑을 수 있다. 성이 함락되면 인구가 5% 준다.</p><p>능력치: 무력(전투 피해·일기토), 지력(계략·외교), 정치(내정), 매력(등용·시혜·외교·새 신하의 충성), 통솔(이끌 수 있는 병력 = 통솔×120명, 전투 피해, 훈련), 충성(40 아래로 떨어지면 다른 세력으로 가거나 재야로 떠날 수 있다. 포상으로 올리고, 군주의 매력이 높으면 저절로 오른다. 사로잡은 적장은 충성이 낮을수록 투항한다).</p><p>탐색으로 재야 인재를 찾아 등용할 수 있다. 정치·지력이 높은 장수가 유리하다.</p>`)}
 function startScreen(){
   const has=!!store.get()||[...SLOTS,...AUTOS].some(([k])=>kv.get(k));
   sheet('천하쟁패 194 · 군주 선택',`<p class="hint">194년 군웅할거. 원작 게임의 데이터·그림은 쓰지 않은 자체 제작판이다.</p>${has?'<div class="row" style="margin-top:0;margin-bottom:12px"><button id="cont" class="pri">이어하기</button><button id="lds">불러오기</button></div>':''}
