@@ -1,0 +1,37 @@
+name: OSM 지도 데이터 추출
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  osm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: 도구 설치
+        run: npm i --no-save osmtogeojson@3.0.0-beta.5 mapshaper@0.6.102
+      - name: OSM 육지 다각형(해안선)
+        run: |
+          curl -fsSL -o land.zip https://osmdata.openstreetmap.de/download/simplified-land-polygons-complete-3857.zip
+          unzip -q land.zip
+          npx mapshaper simplified-land-polygons-complete-3857/simplified_land_polygons.shp -proj wgs84 -clip bbox=78,5,135,52 -filter-slivers min-area=200km2 -simplify 3% keep-shapes -o format=geojson precision=0.01 land.json
+      - name: OSM 주요 강과 호수 (Overpass)
+        run: |
+          Q='[out:json][timeout:600];(relation["waterway"="river"]["name:en"~"^(Yellow River|Yangtze|Yangtze River|Han River|Huai River|Wei River|Fen River|Luo River|Min River|Jialing River|Gan River|Xiang River|Qiantang River|Liao River|Yalu River|Taedong River|Nakdong River|Red River|Pearl River|Xi River|Wu River|Yuan River|Hai River|Jinsha River)$"](5,78,52,135););out geom;'
+          curl -fsS --retry 3 -o rivers.osm.json --data-urlencode "data=$Q" https://overpass-api.de/api/interpreter
+          Q2='[out:json][timeout:300];(relation["natural"="water"]["name:en"~"Dongting|Poyang|Taihu|Tai Lake|Qinghai Lake|Chaohu|Chao Lake|Dianchi|Hongze"](5,78,52,135);way["natural"="water"]["name:en"~"Dongting|Poyang|Taihu|Tai Lake|Qinghai Lake|Chaohu|Chao Lake|Dianchi|Hongze"](5,78,52,135););out geom;'
+          curl -fsS --retry 3 -o lakes.osm.json --data-urlencode "data=$Q2" https://overpass-api.de/api/interpreter || echo '{"elements":[]}' > lakes.osm.json
+          node tools/osm.mjs
+          npx mapshaper rivers-raw.json -simplify 4% -o format=geojson precision=0.01 rivers.json
+          npx mapshaper lakes-raw.json -simplify 10% keep-shapes -o format=geojson precision=0.01 lakes.json
+          node tools/pack.mjs
+      - name: 결과 올리기
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs/data/osm-china.json
+          git commit -m "OSM 지도 데이터 갱신 (© OpenStreetMap contributors, ODbL)" || echo "변경 없음"
+          git push
