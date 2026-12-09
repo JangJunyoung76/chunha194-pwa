@@ -23,7 +23,8 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool >/dev/null
           for r in asia/china asia/north-korea asia/south-korea asia/vietnam; do
             n=$(basename $r)
-            curl -fsSL --retry 3 -o $n.pbf https://download.geofabrik.de/$r-latest.osm.pbf
+            for t in 1 2 3 4 5 6; do curl -fsSL --retry 5 --retry-all-errors -C - -o $n.pbf https://download.geofabrik.de/$r-latest.osm.pbf && break; echo "이어받기 $t"; sleep 15; done
+            osmium fileinfo $n.pbf >/dev/null
             osmium tags-filter -O -o $n-w.pbf $n.pbf w/waterway=river w/natural=water r/natural=water
             osmium export -O -f geojson -o $n-w.geojson $n-w.pbf
             rm $n.pbf
