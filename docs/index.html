@@ -697,8 +697,15 @@ const FUT=[['b','보병'],['g','궁병'],['x','연노'],['k','기병']],ucap=o=>
 function fRows(offs,c,defs,lock){return `<div class="frows">${offs.map(x=>{const d=defs[x.n]||{on:false,t:APT[x.n]||'b',tr:0},cap=Math.min(ucap(x),Math.floor(c.t/100)*100);
   return `<div class="frow" data-o="${x.n}"><label class="fh"><input type="checkbox" class="fo" ${d.on?'checked':''} ${x===lock?'disabled':''}>${face(x,30)}<b>${x.n}</b><small>무${x.w} 지${x.i} 통${x.ls}${APT[x.n]?` · ${TUN[APT[x.n]]} 능숙`:''} · 한도 ${fmt(ucap(x))}</small></label>
   <div class="fc"><select class="ft">${FUT.filter(([k])=>k!=='x'||(c.xb||0)>=100||d.t==='x').map(([k,n])=>`<option value="${k}" ${d.t===k?'selected':''}>${n}</option>`).join('')}</select><input type="range" class="fn" min="0" max="${cap}" step="100" value="${Math.min(cap,d.tr)}"><output class="fv">${fmt(Math.min(cap,d.tr))}</output></div></div>`}).join('')}</div>`}
-let lastRows=[];
-function readRows(){return lastRows=[...document.querySelectorAll('.frow')].map(r=>{const fo=r.querySelector('.fo'),on=fo.checked;r.classList.toggle('foff',!on);r.querySelector('.fv').textContent=fmt(+r.querySelector('.fn').value);
+let lastRows=[],rowCtx=null,lastEdited=null;
+document.addEventListener('input',e=>{const r=e.target&&e.target.closest&&e.target.closest('.frow');if(r)lastEdited=r},true);
+// 편성 값이 보유 병력·장비를 넘지 않게 슬라이더를 묶는다
+function clampRows(){if(!rowCtx)return;const c=rowCtx.c,R=[...document.querySelectorAll('.frow')];const lim0={t:Math.max(0,c.t-(rowCtx.extra?rowCtx.extra():0)),g:c.bw,x:c.xb||0,k:c.hs};
+  const val=r=>{const on=r.querySelector('.fo').checked;return{on,t:r.querySelector('.ft').value,v:on?+r.querySelector('.fn').value:0}};
+  const tgt=lastEdited&&R.includes(lastEdited)?[lastEdited]:R;lastEdited=null;
+  tgt.forEach(r=>{const me=val(r);if(!me.on)return;let ot=0,oe=0;R.forEach(q=>{if(q===r)return;const x=val(q);if(!x.on)return;ot+=x.v;if(x.t===me.t)oe+=x.v});
+    let lim=lim0.t-ot;if(me.t!=='b')lim=Math.min(lim,lim0[me.t]-oe);lim=Math.max(0,Math.floor(lim/100)*100);const fn=r.querySelector('.fn');if(+fn.value>lim)fn.value=lim})}
+function readRows(){clampRows();return lastRows=[...document.querySelectorAll('.frow')].map(r=>{const fo=r.querySelector('.fo'),on=fo.checked;r.classList.toggle('foff',!on);r.querySelector('.fv').textContent=fmt(+r.querySelector('.fn').value);
   return{o:S.offs.find(x=>x.n===r.dataset.o),on,t:r.querySelector('.ft').value,tr:+r.querySelector('.fn').value}}).filter(x=>x.on&&x.tr>0)}
 const compOf=us=>{const u={b:0,g:0,k:0,x:0};us.forEach(x=>u[x.t]+=x.tr);return u};
 const rowsCheck=(us,c,extra)=>{const u=compOf(us),t=usum(u)+(extra||0);if(t>c.t)return `병력 ${fmt(t)}명이 성의 병사 ${fmt(c.t)}명보다 많다`;if(u.g>c.bw)return `활이 모자라다 (궁병 ${fmt(u.g)} / 활 ${fmt(c.bw)})`;if(u.x>(c.xb||0))return `연노가 모자라다 (${fmt(u.x)} / ${fmt(c.xb||0)})`;if(u.k>c.hs)return `말이 모자라다 (기병 ${fmt(u.k)} / 말 ${fmt(c.hs)})`;return ''};
@@ -745,7 +752,7 @@ function cmd(k){
   else if(k==='trn')trnSheet(o,c);
   else if(k==='atk'){const all=adj(c.n).filter(n=>C(n).o!==S.pl),ts=all.filter(n=>!peace(C(n).o));
     if(!ts.length)return toast(all.length?'동맹·정전 중인 세력은 공격할 수 없다':'인접한 적 성이 없다');if(c.t<500)return toast('병력이 500명 이상 필요하다');
-    fixU(c);const offs=[o,...sortOffs(offsIn(c).filter(x=>!x.done&&x!==o))],defs=attackDefs(c,o,offs);
+    fixU(c);const offs=[o,...sortOffs(offsIn(c).filter(x=>!x.done&&x!==o))],defs=attackDefs(c,o,offs);rowCtx={c,extra:()=>(($('arm')?+$('arm').value:0)+($('act')?+$('act').value:0))*100};
     sheet(`출진 · 총대장 ${o.n}`,`<label for="tg">공격 목표</label><select id="tg">${ts.map(n=>`<option value="${n}">${n} · ${lname(C(n).o)} · ${seen(C(n).o)?fmt(C(n).t)+'명':'병력 ?'}${isRiv(c.n,n)?' · 강 건너':''}</option>`).join('')}</select>
       <label>출진 장수와 부대 (장수 1명이 부대 1개를 맡는다 · 병종과 병력을 정한다 · 부대 병력 한도는 통솔×40)</label>`+fRows(offs,c,defs,o)+
       (c.rm?slider('arm',`충차 (보유 ${c.rm}대, 1대에 병사 100명)`,c.rm,1,Math.min(c.rm,2)):'')+(c.ct?slider('act',`투석기 (보유 ${c.ct}대, 1대에 병사 100명)`,c.ct,1,Math.min(c.ct,2)):'')+
@@ -764,7 +771,8 @@ function cmd(k){
       sheet(r.win?`${tg.n} 함락`:`${tg.n} 공략 실패`,`<div class="log">${r.log.map(x=>`<p>${x}</p>`).join('')}<p class="${r.win?'win':'lose'}">${r.win?'성을 차지했다!':'군을 물렸다.'}</p></div>`);
       checkEnd();};
       if(alc)allySheet(C(alc),tg,go);else go(null);},
-      ()=>{const us=readRows(),sgN=($('arm')?+$('arm').value:0)+($('act')?+$('act').value:0),u=compOf(us),t=usum(u)+sgN*100,tg=C($('tg').value),d=offsIn(tg).sort((a,b)=>b.w-a.w)[0],rv=isRiv(c.n,tg.n);fixU(tg);
+      ()=>{{const rs=[...document.querySelectorAll('.frow')].reduce((a,r)=>a+(r.querySelector('.fo').checked?+r.querySelector('.fn').value:0),0);let room=Math.floor(Math.max(0,c.t-rs)/100);for(const id of ['arm','act']){const e=$(id);if(!e)continue;if(+e.value>room){e.value=room;const o_=$('o_'+id);if(o_)o_.textContent=fmt(room)}room-=+e.value}}
+        const us=readRows(),sgN=($('arm')?+$('arm').value:0)+($('act')?+$('act').value:0),u=compOf(us),t=usum(u)+sgN*100,tg=C($('tg').value),d=offsIn(tg).sort((a,b)=>b.w-a.w)[0],rv=isRiv(c.n,tg.n);fixU(tg);
         const al=$('alc');if(al.dataset.tg!==tg.n){al.dataset.tg=tg.n;const cs=adj(tg.n).filter(n=>n!==c.n&&C(n).o===S.pl&&C(n).t>=500&&offsIn(C(n)).some(x=>!x.done));al.innerHTML=`<option value="">없음</option>`+cs.map(n=>`<option value="${n}">${n} · 병력 ${fmt(C(n).t)} · 장수 ${offsIn(C(n)).filter(x=>!x.done).length}명${isRiv(n,tg.n)?' · 강 건너':''}</option>`).join('');if(!cs.length)al.innerHTML=`<option value="">없음 (${tg.n}에 닿은 다른 아군 성이 없다)</option>`}
         const err=rowsCheck(us,c,sgN*100);
         $('ai').innerHTML=`${us.length}부대 · 합계 <b style="color:${err?'var(--red)':'inherit'}">${fmt(t)}</b>명 (보 ${fmt(u.b)} · 궁 ${fmt(u.g)}${u.x?` · 연노 ${fmt(u.x)}`:''} · 기 ${fmt(u.k)}${sgN?` · 공성 ${sgN}대`:''}) / 성 병사 ${fmt(c.t)} · 활 ${fmt(c.bw)} · 말 ${fmt(c.hs)}${c.xb?` · 연노 ${fmt(c.xb)}`:''}${err?` — <b style="color:var(--red)">${err}</b>`:''} · 훈련도 ${c.tr} · 군량 ${fmt(+$('afd').value)} (전장에서 약 ${Math.floor(+$('afd').value/Math.max(1,Math.ceil(t/200)))}턴분) · 급료 턴당 금 ${Math.ceil(t/2000)}${rv?` · 강 건너: 선박 ${Math.ceil(t/BOAT)}척 필요 (보유 ${c.bt})`:''} · 적 ${seen(tg.o)?'예상 '+ushort(defComp(tg)):'편성 ? (첩보 필요)'}, 성벽 ${seen(tg.o)?tg.df:'?'} · 적장 ${seen(tg.o)?(d?`${d.n} 무력 ${d.w}`:'없음'):'?'}`});}
@@ -1064,14 +1072,14 @@ async function battle(from,to,army,tq,opt={}){
   return{win,log};
 }
 function allySheet(c2,tg,go){fixU(c2);const os=sortOffs(offsIn(c2).filter(x=>!x.done));if(!os.length)return toast(`${c2.n}에 출진할 장수가 없다`);
-  const defs=attackDefs(c2,os[0],os);
+  const defs=attackDefs(c2,os[0],os);rowCtx={c:c2,extra:()=>0};
   sheet(`연합군 편성 · ${c2.n} → ${tg.n}`,`<p class="hint" style="margin-top:0">${c2.n}의 병력 ${fmt(c2.t)} · 훈련도 ${c2.tr}. 연합군은 본대와 한 전장에서 함께 싸우고, 지면 각자 성으로 돌아온다. 장수 1명이 부대 1개를 맡는다.</p>`+fRows(os,c2,defs,null)+slider('al_lf','가져갈 군량',c2.f,50,Math.min(c2.f,Math.ceil(Math.min(c2.t,os[0].ls*80)/10/50)*50))+`<p class="hint" id="li"></p>`,'연합 출진',()=>{
     const us=readRows();if(!us.length)return toast('부대를 하나 이상 편성하라');const err=rowsCheck(us,c2);if(err)return toast(err);
     const u=compOf(us),t=usum(u),fd=+$('al_lf').value;
     if(fd<Math.ceil(t/200))return toast(`군량이 너무 적다 (최소 ${fmt(Math.ceil(t/200))})`);if(isRiv(c2.n,tg.n)&&Math.ceil(t/BOAT)>c2.bt)return toast(`${c2.n}에서 강을 건너려면 선박 ${Math.ceil(t/BOAT)}척이 필요하다 (보유 ${c2.bt}척)`);
     go({c:c2,army:us.map(x=>x.o),u,food:fd,units:us})},
     ()=>{const us=readRows(),u=compOf(us),t=usum(u),err=rowsCheck(us,c2);$('li').innerHTML=`${us.length}부대 · 합계 ${fmt(t)}명 (보 ${fmt(u.b)} · 궁 ${fmt(u.g)}${u.x?` · 연노 ${fmt(u.x)}`:''} · 기 ${fmt(u.k)}) / ${c2.n} 병사 ${fmt(c2.t)}${err?` — <b style="color:var(--red)">${err}</b>`:''} · 군량 ${fmt(+$('al_lf').value)}${isRiv(c2.n,tg.n)?` · 강 건너: 선박 ${Math.ceil(t/BOAT)}척 필요 (보유 ${c2.bt})`:''}`})}
-async function defForm(to,ds0){fixU(to);const tt=to.t,offs=[...ds0].slice(0,10),q0=Math.min(to.ct||0,2);
+async function defForm(to,ds0){fixU(to);const tt=to.t,offs=[...ds0].slice(0,10),q0=Math.min(to.ct||0,2);rowCtx={c:to,extra:()=>($('dfq')?+$('dfq').value:0)*100};
   const defs={},used={g:0,x:0,k:0},n=Math.max(1,offs.length);let pool=tt;
   offs.forEach(x=>{let t=APT[x.n]||'b';let tr=Math.min(ucap(x),Math.floor(tt/n/100)*100);const lim={g:to.bw-used.g,x:(to.xb||0)-used.x,k:to.hs-used.k};
     if(t==='g'&&(to.xb||0)-used.x>=tr)t='x';if(t!=='b'&&lim[t]<tr)t=lim[t]>=500?t:'b';if(t!=='b'){tr=Math.min(tr,Math.floor(lim[t]/100)*100);used[t]+=tr}defs[x.n]={on:true,t,tr:Math.max(100,tr)}});
