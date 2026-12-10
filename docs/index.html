@@ -98,7 +98,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .tlist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;font-size:13px}.tlist b{display:block;margin-bottom:3px}.tli{display:block;width:100%;text-align:left;min-height:0;padding:3px 6px;margin-bottom:3px;font-size:13px;border-radius:6px}.tli span{color:var(--mut);font-size:12px}.tli.on{outline:2px solid #fff}
 .frows{display:flex;flex-direction:column;gap:6px;margin:6px 0}.frow{background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:6px 8px}.frow.foff{opacity:.55}
 .frow .fh{display:flex;justify-content:flex-start;align-items:center;gap:8px;margin:0 0 4px;min-height:36px;flex-wrap:wrap}.frow .fh b{font-size:15px}.frow .fh small{margin-left:auto}.frow .fh small{color:var(--mut);font-size:12px}.frow .fh img,.frow .fh svg{width:30px;height:30px;border-radius:6px}
-.frow .fc{display:grid;grid-template-columns:76px 1fr 56px;gap:8px;align-items:center}.frow .fc select{min-height:36px;padding:0 6px}.frow .fc output{text-align:right;font-variant-numeric:tabular-nums}
+.frow .fc{display:grid;grid-template-columns:76px 1fr 56px;gap:8px;align-items:center}.frow .fc select{min-height:36px;padding:0 6px}.frow .fc output{text-align:right;font-variant-numeric:tabular-nums}.frow .fl{font-size:12px;color:var(--mut);text-align:right;min-height:14px}.frow .fl.hit{color:#f0a35e}
 .fog{background:var(--pn);border:1px dashed var(--ln);border-radius:12px;padding:12px 14px;margin:8px 0}.fog b{font-family:'Gowun Batang',serif;font-size:17px}.fog p{margin:6px 0 0;font-size:14px;color:var(--mut)}.fog p b{font-family:inherit;font-size:inherit;color:var(--ink)}
 .gem{font-style:normal;font-size:11px;background:#8a6a1c;color:#fff3d6;border-radius:4px;padding:0 4px;vertical-align:2px}
 .itl{display:grid;gap:6px;margin-top:8px}.itl div{background:var(--bg);border-radius:10px;padding:8px 10px}.itl small{display:block;color:var(--mut);font-size:12px}
@@ -693,18 +693,21 @@ function sheet(title,body,ok,fn,inp){
 function closeSheet(){$('sh').classList.remove('open');$('sh').innerHTML=''}
 $('sh').addEventListener('input',e=>{if(e.target.type==='range'){const o=$('o_'+e.target.id);if(o)o.textContent=fmt(+e.target.value)}if(onIn)onIn()});
 // 장수 1명 = 부대 1개 편성 행
-const FUT=[['b','보병'],['g','궁병'],['x','연노'],['k','기병']],ucap=o=>o.ls*40;
+const FUT=[['b','보병'],['g','궁병'],['x','연노'],['k','기병']],ucap=o=>Math.floor(o.ls*40/100)*100;
 function fRows(offs,c,defs,lock){return `<div class="frows">${offs.map(x=>{const d=defs[x.n]||{on:false,t:APT[x.n]||'b',tr:0},cap=Math.min(ucap(x),Math.floor(c.t/100)*100);
   return `<div class="frow" data-o="${x.n}"><label class="fh"><input type="checkbox" class="fo" ${d.on?'checked':''} ${x===lock?'disabled':''}>${face(x,30)}<b>${x.n}</b><small>무${x.w} 지${x.i} 통${x.ls}${APT[x.n]?` · ${TUN[APT[x.n]]} 능숙`:''} · 한도 ${fmt(ucap(x))}</small></label>
-  <div class="fc"><select class="ft">${FUT.filter(([k])=>k!=='x'||(c.xb||0)>=100||d.t==='x').map(([k,n])=>`<option value="${k}" ${d.t===k?'selected':''}>${n}</option>`).join('')}</select><input type="range" class="fn" min="0" max="${cap}" step="100" value="${Math.min(cap,d.tr)}"><output class="fv">${fmt(Math.min(cap,d.tr))}</output></div></div>`}).join('')}</div>`}
+  <div class="fc"><select class="ft">${FUT.filter(([k])=>k!=='x'||(c.xb||0)>=100||d.t==='x').map(([k,n])=>`<option value="${k}" ${d.t===k?'selected':''}>${n}</option>`).join('')}</select><input type="range" class="fn" min="0" max="${cap}" step="100" value="${Math.min(cap,d.tr)}"><output class="fv">${fmt(Math.min(cap,d.tr))}</output></div><div class="fl"></div></div>`}).join('')}</div>`}
 let lastRows=[],rowCtx=null,lastEdited=null;
 document.addEventListener('input',e=>{const r=e.target&&e.target.closest&&e.target.closest('.frow');if(r)lastEdited=r},true);
 // 편성 값이 보유 병력·장비를 넘지 않게 슬라이더를 묶는다
 function clampRows(){if(!rowCtx)return;const c=rowCtx.c,R=[...document.querySelectorAll('.frow')];const lim0={t:Math.max(0,c.t-(rowCtx.extra?rowCtx.extra():0)),g:c.bw,x:c.xb||0,k:c.hs};
   const val=r=>{const on=r.querySelector('.fo').checked;return{on,t:r.querySelector('.ft').value,v:on?+r.querySelector('.fn').value:0}};
   const tgt=lastEdited&&R.includes(lastEdited)?[lastEdited]:R;lastEdited=null;
-  tgt.forEach(r=>{const me=val(r);if(!me.on)return;let ot=0,oe=0;R.forEach(q=>{if(q===r)return;const x=val(q);if(!x.on)return;ot+=x.v;if(x.t===me.t)oe+=x.v});
-    let lim=lim0.t-ot;if(me.t!=='b')lim=Math.min(lim,lim0[me.t]-oe);lim=Math.max(0,Math.floor(lim/100)*100);const fn=r.querySelector('.fn');if(+fn.value>lim)fn.value=lim})}
+  const limOf=r=>{const me=val(r);let ot=0,oe=0;R.forEach(q=>{if(q===r)return;const x=val(q);if(!x.on)return;ot+=x.v;if(x.t===me.t)oe+=x.v});
+    const fn=r.querySelector('.fn'),cap=+fn.max,a=Math.max(0,Math.floor((lim0.t-ot)/100)*100),e=me.t==='b'?Infinity:Math.max(0,Math.floor((lim0[me.t]-oe)/100)*100);
+    const lim=Math.min(cap,a,e),why=lim===e&&e<Math.min(cap,a)?({g:'활',x:'연노',k:'말'})[me.t]+' 부족':lim===a&&a<cap?'남은 병사 없음':'통솔 한도';return{me,lim,why,fn}};
+  tgt.forEach(r=>{const L=limOf(r);if(L.me.on&&+L.fn.value>L.lim)L.fn.value=L.lim});
+  R.forEach(r=>{const L=limOf(r),fl=r.querySelector('.fl');if(!fl)return;fl.textContent=L.me.on?`최대 ${fmt(L.lim)}명 · ${L.why}`:'';fl.classList.toggle('hit',L.me.on&&+L.fn.value>=L.lim&&L.why!=='통솔 한도')})}
 function readRows(){clampRows();return lastRows=[...document.querySelectorAll('.frow')].map(r=>{const fo=r.querySelector('.fo'),on=fo.checked;r.classList.toggle('foff',!on);r.querySelector('.fv').textContent=fmt(+r.querySelector('.fn').value);
   return{o:S.offs.find(x=>x.n===r.dataset.o),on,t:r.querySelector('.ft').value,tr:+r.querySelector('.fn').value}}).filter(x=>x.on&&x.tr>0)}
 const compOf=us=>{const u={b:0,g:0,k:0,x:0};us.forEach(x=>u[x.t]+=x.tr);return u};
