@@ -2,7 +2,7 @@
   "name": "chunha194",
   "version": "1.0.0",
   "private": true,
-  "description": "천하쟁패 194 Android 앱",
+  "description": "Eastern Overlord Android 앱",
   "scripts": {
     "sync": "cap sync android"
   },

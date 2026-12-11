@@ -69,4 +69,4 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk chunha194.apk
           TAG=build-${{ github.run_number }}
-          gh release create "$TAG" chunha194.apk --title "천하쟁패 194 (빌드 ${{ github.run_number }})" --notes "휴대폰에서 chunha194.apk를 눌러 내려받아 설치하세요." --latest
+          gh release create "$TAG" chunha194.apk --title "Eastern Overlord (빌드 ${{ github.run_number }})" --notes "휴대폰에서 chunha194.apk를 눌러 내려받아 설치하세요." --latest
