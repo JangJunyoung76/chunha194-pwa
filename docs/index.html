@@ -100,6 +100,18 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .frow .fh{display:flex;justify-content:flex-start;align-items:center;gap:8px;margin:0 0 4px;min-height:36px;flex-wrap:wrap}.frow .fh b{font-size:15px}.frow .fh small{margin-left:auto}.frow .fh small{color:var(--mut);font-size:12px}.frow .fh img,.frow .fh svg{width:30px;height:30px;border-radius:6px}
 .frow .fc{display:grid;grid-template-columns:76px 1fr 56px;gap:8px;align-items:center}.frow .fc select{min-height:36px;padding:0 6px}.frow .fc output{text-align:right;font-variant-numeric:tabular-nums}.frow .fl{font-size:12px;color:var(--mut);text-align:right;min-height:14px}.frow .fl.hit{color:#f0a35e}
 .tdep{background:#58c46a22;border:1px solid #58c46a;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px;line-height:1.5}.tdep b{color:#9fe3aa}
+#ending{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 20%,#2a4a3e 0%,#10231f 60%,#081410 100%);opacity:0;transition:opacity 1.2s ease;overflow:auto}
+#ending.on{opacity:1}#ending .ebox{max-width:760px;width:100%;margin:auto;text-align:center;color:var(--ink)}
+#ending .eseal{width:64px;height:64px;margin:0 auto 6px;border-radius:14px;background:var(--red);color:#fff;font:700 38px/64px 'Gowun Batang',serif;box-shadow:0 0 0 3px #10231f,0 0 0 5px var(--gold)}
+#ending h1{font-family:'Gowun Batang',serif;font-size:44px;letter-spacing:.3em;margin:6px 0 2px;color:var(--gold)}#ending .esub{color:var(--mut);margin:0 0 14px}
+#ending .ehero{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0}#ending .ehero img,#ending .ehero svg{width:112px;height:112px;border-radius:14px;border:2px solid var(--gold)}
+#ending .ehero b{display:block;font-family:'Gowun Batang',serif;font-size:28px;text-align:left}#ending .ehero span{color:var(--mut);font-size:14px}
+#ending .etext{font-size:16px;line-height:1.75;max-width:620px;margin:10px auto 14px}
+#ending .estat{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0}#ending .estat div{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:6px}#ending .estat small{display:block;color:var(--mut);font-size:12px}#ending .estat b{font-size:17px}
+#ending h2{font-family:'Gowun Batang',serif;font-size:19px;letter-spacing:.2em;margin:16px 0 8px;color:var(--gold)}
+#ending .etop{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#ending .etop div{width:96px;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:6px}#ending .etop img,#ending .etop svg{width:52px;height:52px;border-radius:8px}#ending .etop b{display:block}#ending .etop small{color:var(--mut);font-size:11px}
+#ending .ecred{color:var(--mut);font-size:12px;margin:16px 0 10px}#ending .ebtn{display:flex;gap:10px;justify-content:center}#ending .ebtn button{min-width:150px}
+@media (max-width:640px){#ending .estat{grid-template-columns:repeat(3,minmax(0,1fr))}#ending h1{font-size:34px}}
 .fog{background:var(--pn);border:1px dashed var(--ln);border-radius:12px;padding:12px 14px;margin:8px 0}.fog b{font-family:'Gowun Batang',serif;font-size:17px}.fog p{margin:6px 0 0;font-size:14px;color:var(--mut)}.fog p b{font-family:inherit;font-size:inherit;color:var(--ink)}
 .gem{font-style:normal;font-size:11px;background:#8a6a1c;color:#fff3d6;border-radius:4px;padding:0 4px;vertical-align:2px}
 .itl{display:grid;gap:6px;margin-top:8px}.itl div{background:var(--bg);border-radius:10px;padding:8px 10px}.itl small{display:block;color:var(--mut);font-size:12px}
@@ -1419,6 +1431,7 @@ async function endTurn(){
   S.offs.forEach(o=>o.done=false);actor=null;
   if(C(sel).o!==S.pl){const m=citiesOf(S.pl)[0];if(m)sel=m.n}
   render();save(true);autoSave();
+  if(S.unified&&!S.endShown&&citiesOf(S.pl).length===CITY.length){S.endShown=true;S.over=true;save(true);busy=false;showEnding();return}
   if(checkEnd())return;
   if(S.log.length)await ask(`${S.y}년 ${S.m}월 보고`,`<div class="log">${S.log.map(x=>`<p>${x}</p>`).join('')}</div>`,[['ok','확인',true]]);
   for(const [id,t] of props.slice(0,1)){
@@ -1426,9 +1439,33 @@ async function endTurn(){
     const r=relOf(id);if(q.id==='y'){if(t==='ally'){r.ally=true;r.truce=0}else r.truce=6;addRel(id,5);toast(t==='ally'?'동맹 성립':'정전 성립')}else addRel(id,-8);
     render();save(true)}
 }
+const EPI={조조:'난세의 간웅은 마침내 한 조정을 넘어 스스로 새 왕조의 터를 닦았다. 둔전으로 백성을 먹이고, 재주만 있으면 출신을 묻지 않고 썼다는 이야기가 오래 전해졌다.',
+  유비:'돗자리를 짜던 황실의 먼 후손은 인의를 앞세워 마침내 한실을 다시 일으켰다. 도원에서 맺은 형제들의 이름은 백성들 사이에서 노래가 되었다.',
+  손책:'강동의 소패왕은 짧을 것이라던 운명을 넘어 장강 이남과 중원을 아울렀다. 강동의 수군은 천하의 물길을 다스리는 힘이 되었다.',
+  원소:'사세삼공의 명문은 하북의 대군으로 천하를 하나로 묶었다. 명문가의 위엄 아래 천하의 선비들이 그 문 앞에 모였다.',
+  여포:'인중여포, 마중적토. 천하무쌍의 맹장은 창 한 자루로 천하를 꿰뚫었다. 사람들은 그가 무엇을 지키려 싸웠는지 오래 이야기했다.',
+  고국천왕:'압록의 왕은 진대법으로 백성을 돌보던 그 마음으로 대륙을 다스렸다. 고구려의 기마는 요동을 넘어 천하를 달렸다.',
+  초고왕:'한강의 왕국 백제는 바다와 대륙을 잇는 큰 나라가 되었다. 위례성의 문물이 천하 곳곳으로 퍼져 나갔다.',
+  벌휴:'서라벌의 작은 나라 신라가 천하를 하나로 묶을 줄은 아무도 몰랐다. 화합과 인내의 나라가 대업을 이루었다.',
+  사섭:'교주의 학자 군주는 남쪽 끝에서 일어나 천하를 아울렀다. 난을 피해 모여든 선비들이 새 시대의 학문을 열었다.',
+  구련:'임읍의 왕은 남쪽 바다의 나라에서 일어나 대륙까지 아울렀다. 아무도 예상하지 못한 이름이 역사의 첫머리에 올랐다.'};
+function showEnding(){const L=S.lords[S.pl],R=rulerOf(S.pl),cs=citiesOf(S.pl),os=S.offs.filter(o=>o.l===S.pl&&!o.dead),
+  T=k=>cs.reduce((a,c)=>a+(c[k]||0),0),mon=(S.y-194)*12+(S.m-1),u=S.unified||{y:S.y,m:S.m},
+  top=os.filter(o=>o!==R).sort((a,b)=>(b.w+b.i+b.p+b.ch+b.ls)-(a.w+a.i+a.p+a.ch+a.ls)).slice(0,6),
+  pop=T('pop');
+  const el=document.createElement('div');el.id='ending';el.setAttribute('role','dialog');el.setAttribute('aria-label','엔딩');
+  el.innerHTML=`<div class="ebox"><div class="eseal">天</div><h1>천하 통일</h1><p class="esub">${u.y}년 ${u.m}월 · ${lname(S.pl)}</p>
+    <div class="ehero">${face(R,112)}<div><b>${R.n}</b><span>${CITY.length}성을 모두 평정한 천하의 주인</span></div></div>
+    <p class="etext">${EPI[L.id]||`${j(R.n,'은','는')} 오랜 난세를 끝내고 천하를 하나로 묶었다. 흩어졌던 백성들이 고향으로 돌아가 다시 밭을 갈기 시작했다.`} 194년 1월에 시작된 쟁패는 ${mon>=12?Math.floor(mon/12)+'년'+(mon%12?' ':''):''}${mon%12||mon<12?Math.max(1,mon%12)+'개월':''} 만에 막을 내렸다.</p>
+    <div class="estat"><div><small>평정한 성</small><b>${CITY.length}</b></div><div><small>휘하 장수</small><b>${os.length}명</b></div><div><small>총 병력</small><b>${fmt(T('t'))}</b></div><div><small>백성</small><b>${fpop(pop)}</b></div><div><small>국고 금</small><b>${fmt(T('g'))}</b></div><div><small>군량</small><b>${fmt(T('f'))}</b></div></div>
+    ${top.length?`<h2>개국 공신</h2><div class="etop">${top.map(o=>`<div>${face(o,52)}<b>${o.n}</b><small>무${o.w} 지${o.i} 정${o.p}</small></div>`).join('')}</div>`:''}
+    <p class="ecred">천하쟁패 194 · 지도 자료 © OpenStreetMap 기여자 (ODbL) · 얼굴 Lorelei (CC0) · 플레이해 주셔서 감사합니다</p>
+    <div class="ebtn"><button id="enNew" class="pri">새 게임</button><button id="enStay">천하를 둘러보기</button></div></div>`;
+  document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'));
+  $('enNew').onclick=()=>{el.remove();startScreen()};$('enStay').onclick=()=>{el.remove();S.over=false;save(true);render()}}
 function checkEnd(){
   const n=citiesOf(S.pl).length;
-  if(n===CITY.length){S.over=true;save(true);sheet('천하 통일',`<p class="win">${S.y}년 ${S.m}월, ${j(lname(S.pl),'이','가')} 중원 ${CITY.length}성을 모두 평정했다.</p>`,'새 게임',startScreen);return true}
+  if(n===CITY.length){if(!S.unified){S.unified={y:S.y,m:S.m};save(true);const msg=`<p class="win">${S.y}년 ${S.m}월, ${j(lname(S.pl),'이','가')} 마지막 성까지 손에 넣어 ${CITY.length}성을 모두 평정했다.</p><p class="hint">이번 달을 마치면(턴 종료) 천하 통일의 대업이 완성된다.</p>`;const lg=$('sh').classList.contains('open')&&$('sh').querySelector('.log');if(lg)lg.insertAdjacentHTML('beforeend',msg);else sheet('천하 평정',msg)}return false}
   if(!n){S.over=true;save(true);sheet('패망',`<p class="lose">${S.y}년 ${S.m}월, 마지막 성을 잃었다.</p>`,'새 게임',startScreen);return true}
   return false;
 }
