@@ -29,10 +29,30 @@ jobs:
           KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
         run: |
           if [ -n "$KS" ]; then
-            mkdir -p ~/.android && echo "$KS" | base64 -d > ~/.android/debug.keystore && echo "고정 서명 키를 사용합니다"
+            echo "$KS" | base64 -d > android/app/fixed.keystore
+            cat > android/app/fixed-signing.gradle <<'EOG'
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file('fixed.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+              buildTypes {
+                  debug { signingConfig signingConfigs.debug }
+              }
+          }
+          EOG
+            echo "apply from: 'fixed-signing.gradle'" >> android/app/build.gradle
+            echo "고정 서명 키를 사용합니다"
           else
             echo "::warning::ANDROID_DEBUG_KEYSTORE 시크릿이 없어 이번 빌드는 새 서명 키로 만들어집니다 (기존 앱 위에 업데이트 설치 불가)"
           fi
+          # 업데이트로 인식되도록 빌드마다 버전 번호를 올린다
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName\|apply from" android/app/build.gradle
       - name: APK 빌드
         working-directory: android
         run: |
