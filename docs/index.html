@@ -576,7 +576,7 @@ function panel(){
   if(mine){
     const CT=CATS.find(x=>x[0]===cat);
     h+=`<div class="mhead"><span>명 령</span></div>`+(CT?`<div class="subh"><button data-cat="" class="back">‹ 분류</button><b>${CT[1]}</b></div><div class="cmds sub">${CT[2].map(k=>{if(k[0]==='#'){const [n,d]=XB_[k];return `<button data-x="${k.slice(1)}">${n}<small>${k==='#tax'?`현재 ${c.tax}%`:k==='#mkt'?`쌀 ${price('r')} · 무기 ${price('w')}`:k==='#itm'?`보물 ${offsIn(c).reduce((a,o)=>a+itemsOf(o).length,0)}개`:d}</small></button>`}const [,n,d]=CMDS.find(x=>x[0]===k);return `<button data-k="${k}" ${free0?'':'disabled'}>${n}<small>${d}</small></button>`}).join('')}</div>`
-      :`<div class="cats">${CATS.map(([id,n])=>`<button data-cat="${id}">${n}</button>`).join('')}</div>`)+`<button class="rest" data-x="rest">휴양 <small>이번 달을 마친다</small></button>`;
+      :`<div class="cats">${CATS.map(([id,n])=>`<button data-cat="${id}">${n}</button>`).join('')}</div>`);
     h+=`<p class="hint">${actor?`${actor}에게 명령을 내린다. (장수를 다시 누르면 선택 해제)`:free0?'명령을 누르면 수행할 장수를 고른다. 아래에서 장수를 먼저 골라 두어도 된다.':'이 성의 장수는 이번 달 명령을 모두 마쳤다.'}${fr.length?' 이 성에 숨은 인재의 소문이 있다.':''}</p>`;
     h+=offH;
   }else h+=offH+`<p class="hint">인접한 아군 성에서 출진하면 공격할 수 있다.</p>`;
