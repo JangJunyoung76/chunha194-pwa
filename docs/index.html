@@ -48,7 +48,7 @@ h1,h2,h3{font-family:"Gowun Batang",serif;margin:0;line-height:1.1}
   <div class="seal">天</div>
   <div class="dt"><b id="date">194년 1월</b><span id="me">군주 선택</span></div>
   <div class="res">금 <b id="rg">0</b> 식량 <b id="rf">0</b> 병력 <b id="rt">0</b></div>
-  <div class="tbtn"><button id="bMenu" aria-label="메뉴">메뉴</button><button id="bEnd" class="pri">턴 종료</button></div>
+  <div class="tbtn"><button id="bMus" aria-label="배경음악 켜기·끄기" aria-pressed="true" title="배경음악">♪</button><button id="bMenu" aria-label="메뉴">메뉴</button><button id="bEnd" class="pri">턴 종료</button></div>
 </header>
 
 <style>
@@ -264,6 +264,8 @@ select,input[type=text],input[type=number]{background:#1b1c1f;color:var(--ink);b
 body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 input,textarea,select{-webkit-user-select:text;user-select:text}
 button{touch-action:manipulation}
+#bMus{min-width:40px;padding:0 10px;font-size:18px;color:var(--gold2)}
+#bMus.off{color:var(--mut);text-decoration:line-through;opacity:.6}
 /* 장수 정보 카드 */
 .ocard{position:relative;display:flex;gap:12px;margin:8px 0 10px;padding:12px;border-radius:12px;background:linear-gradient(#2a2b2f,#1e1f22);border:1px solid #8a7046;box-shadow:inset 0 0 0 3px #1b1c1f,inset 0 0 0 4px #4f4029}
 .ocard .pf{flex:none;border-radius:6px}
@@ -621,13 +623,45 @@ window.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const 
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 const pend=e=>pts.delete(e.pointerId);window.addEventListener('pointerup',pend);window.addEventListener('pointercancel',pend);
 $('map').addEventListener('wheel',e=>{e.preventDefault();const r=$('map').getBoundingClientRect();zoomAt(e.deltaY>0?1.15:1/1.15,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
+// ===== 배경음악 (직접 작곡·합성한 세 곡: 천하·출진·일기토) =====
+const BGM={ctx:null,master:null,cur:null,name:null,want:null,stack:[],buf:{},vol:.5,on:(kv.get('chg194_bgm')??'1')==='1',
+  files:{cheonha:'bgm/cheonha.m4a',chuljin:'bgm/chuljin.m4a',ilgito:'bgm/ilgito.m4a'}};
+function bgmUnlock(){
+  if(BGM.ctx){if(BGM.on&&BGM.ctx.state==='suspended'&&document.visibilityState==='visible')BGM.ctx.resume().catch(()=>{});return}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  try{BGM.ctx=new AC()}catch(e){return}
+  BGM.master=BGM.ctx.createGain();BGM.master.gain.value=BGM.vol;BGM.master.connect(BGM.ctx.destination);
+  try{const b=BGM.ctx.createBuffer(1,1,22050),s=BGM.ctx.createBufferSource();s.buffer=b;s.connect(BGM.ctx.destination);s.start(0)}catch(e){}
+  if(!BGM.on)BGM.ctx.suspend().catch(()=>{});
+  if(BGM.want)bgmPlay(BGM.want,true)}
+['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,bgmUnlock,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!BGM.ctx)return;if(document.visibilityState==='hidden')BGM.ctx.suspend().catch(()=>{});else if(BGM.on)BGM.ctx.resume().catch(()=>{})});
+async function bgmLoad(n){if(BGM.buf[n])return BGM.buf[n];
+  const ab=await (await fetch(BGM.files[n])).arrayBuffer();
+  const b=await new Promise((ok,no)=>{const p=BGM.ctx.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)});
+  for(const k in BGM.buf)if(k!==BGM.name)delete BGM.buf[k];  // 메모리 절약: 지금 곡만 남긴다
+  BGM.buf[n]=b;return b}
+async function bgmPlay(n,force){BGM.want=n;if(!BGM.ctx||(BGM.name===n&&!force))return;
+  const old=BGM.cur;BGM.name=n;BGM.cur=null;
+  if(old){const t=BGM.ctx.currentTime,g=old.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+1.2);setTimeout(()=>{try{old.s.stop()}catch(e){}},1500)}
+  let b;try{b=await bgmLoad(n)}catch(e){return}
+  if(BGM.name!==n)return;
+  const s=BGM.ctx.createBufferSource(),g=BGM.ctx.createGain();s.buffer=b;s.loop=true;s.connect(g);g.connect(BGM.master);
+  const t=BGM.ctx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.4);s.start(t);BGM.cur={s,g}}
+function bgmPush(n){BGM.stack.push(BGM.want||'cheonha');bgmPlay(n)}
+function bgmPop(){bgmPlay(BGM.stack.pop()||'cheonha')}
+function bgmBtn(){const b=$('bMus');if(!b)return;b.classList.toggle('off',!BGM.on);b.setAttribute('aria-pressed',BGM.on);b.title=BGM.on?'배경음악 끄기':'배경음악 켜기'}
+function bgmToggle(){BGM.on=!BGM.on;kv.set('chg194_bgm',BGM.on?'1':'0');bgmBtn();
+  if(!BGM.ctx){bgmUnlock();return}
+  if(BGM.on){BGM.ctx.resume().catch(()=>{});if(!BGM.cur&&BGM.want)bgmPlay(BGM.want,true)}else BGM.ctx.suspend().catch(()=>{});
+  toast(BGM.on?'배경음악 켬':'배경음악 끔')}
 // 아이폰 Safari: 두 손가락 확대가 페이지 전체를 키우지 않게 (지도·전장 확대는 게임이 직접 처리)
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 // 세이브가 브라우저 정리로 지워지지 않게 영구 저장을 요청
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 function mapFull(on){on=on??!document.body.classList.contains('mapfull');document.body.classList.toggle('mapfull',on);const b=$('zf');b.textContent=on?'닫기':'전체';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'전체보기 닫기':'지도만 전체보기');
   try{const d=document;if(on&&d.documentElement.requestFullscreen&&!d.fullscreenElement)d.documentElement.requestFullscreen().catch(()=>{});else if(!on&&d.fullscreenElement)d.exitFullscreen().catch(()=>{})}catch(e){}}
-$('zf').onclick=()=>mapFull();addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('mapfull')&&!$('sh').classList.contains('open'))mapFull(false)});
+$('zf').onclick=()=>mapFull();$('bMus').onclick=e=>{e.stopPropagation();bgmToggle()};bgmBtn();bgmPlay('cheonha');addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('mapfull')&&!$('sh').classList.contains('open'))mapFull(false)});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('mapfull'))mapFull(false)});
 $('zi').onclick=()=>zoomAt(1/1.3);$('zo').onclick=()=>zoomAt(1.3);$('zh').onclick=()=>{if(sel)centerOn(sel)};
 
@@ -1194,7 +1228,8 @@ function prepF(F){const n=F.o.n,src=photoOf(n)||(PORT[n]?'faces/'+PORT[n]:null);
     const chest=avg(14,38,34,48),side=avg(2,40,12,48);
     const R={head:tc,img:im,skin:mixc(sk,'#000000',.12),armor:mixc('#3e434b',chest,.45),cloth:mixc(mixc(side,F.pre.cape,.35),'#000000',.1)};DPREP[src]=R;Object.assign(F.pre,R)}catch(e){F.pre.img=im}done()};im.src=src})}
 
-function duelUI(me,foe,manual){return new Promise(res=>{
+function duelUI(me,foe,manual){bgmPush('ilgito');return duelUI0(me,foe,manual).finally(bgmPop)}
+function duelUI0(me,foe,manual){return new Promise(res=>{
   if(manual){arcadeDuel(me,foe).then(res);return}
   const st={a:me,b:foe,ha:100,hb:100,ua:false,ub:false,r:0,log:[]};
   const draw=(end)=>{
@@ -1407,7 +1442,8 @@ function mkUnits(list,side,cells,sg){const out=[];
     if(!bs){const k=out.findIndex((u,i)=>i>=11);out.splice(11);break}const p=out[bs[0]],q=out[bs[1]];p.tr+=q.tr;p.tr0=p.tr;p.o=p.o||q.o;out.splice(bs[1],1)}
   out.sort((a,b)=>(a.t==='r'||a.t==='q')-(b.t==='r'||b.t==='q')||(!!b.o-!!a.o)||b.tr-a.tr);
   out.forEach((u,ix)=>{const c=cells[ix%cells.length];u.i=c[0];u.j=c[1];u.bank=0;u.mvd=true;u.done=false;u.id=side+ix});return out}
-function tactical(P0){return new Promise(res=>{
+function tactical(P0){bgmPush('chuljin');return tactical0(P0).finally(bgmPop)}
+function tactical0(P0){return new Promise(res=>{
   const F=genField(P0.to.n,P0.from.n),G=F.grid,iA=P0.pA,mine=iA?'A':'D';
   const occupied=new Set();const place=(list,cells)=>{let k=0;list.forEach(u=>{while(k<cells.length&&occupied.has(cells[k].join()))k++;const c=cells[k%cells.length]||cells[0];u.i=c[0];u.j=c[1];occupied.add(c.join());k++})};
   const SG=P0.sg||{r:0,c:0};const U=[...(P0.aUnits&&P0.aUnits.length?mkUnits(P0.aUnits,'A',F.sp,SG):mkStacks(P0.ac,P0.army,'A',F.sp,SG)),...(P0.dUnits&&P0.dUnits.length?mkUnits(P0.dUnits,'D',F.dsp,P0.dsg):mkStacks(P0.dc,P0.ds,'D',F.dsp,P0.dsg))];
