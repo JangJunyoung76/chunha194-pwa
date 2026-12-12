@@ -625,7 +625,7 @@ const pend=e=>pts.delete(e.pointerId);window.addEventListener('pointerup',pend);
 $('map').addEventListener('wheel',e=>{e.preventDefault();const r=$('map').getBoundingClientRect();zoomAt(e.deltaY>0?1.15:1/1.15,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
 // ===== 배경음악 (직접 작곡·합성한 세 곡: 천하·출진·일기토) =====
 const BGM={ctx:null,master:null,cur:null,name:null,want:null,stack:[],buf:{},vol:.5,on:(kv.get('chg194_bgm')??'1')==='1',
-  files:{cheonha:'bgm/cheonha.m4a',chuljin:'bgm/chuljin.m4a',ilgito:'bgm/ilgito.m4a'}};
+  files:{cheonha:'bgm/cheonha.mp4',chuljin:'bgm/chuljin.mp4',ilgito:'bgm/ilgito.mp4'}};
 function bgmUnlock(){
   if(BGM.ctx){if(BGM.on&&BGM.ctx.state==='suspended'&&document.visibilityState==='visible')BGM.ctx.resume().catch(()=>{});return}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
