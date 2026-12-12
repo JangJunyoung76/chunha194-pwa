@@ -228,6 +228,7 @@ th{color:var(--mut);font-weight:400;font-size:13px}
 <div id="sh" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 
+<div id="itpop" role="dialog" aria-modal="true" aria-labelledby="iph"></div>
 <style>
 /* 톤앤매너: 초상화 카드처럼 숯빛 회색 바탕 + 청동·금빛 테두리 + 금색 강조 */
 body{background:radial-gradient(ellipse at 50% 25%,#2a2b2f 0%,#18191c 55%,#0e0e10 100%)}
@@ -264,6 +265,20 @@ select,input[type=text],input[type=number]{background:#1b1c1f;color:var(--ink);b
 body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 input,textarea,select{-webkit-user-select:text;user-select:text}
 button{touch-action:manipulation}
+/* 보물 설명 창 */
+#itpop{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#0009;padding:16px}
+#itpop.open{display:flex}
+#itpop .ip{position:relative;width:min(380px,100%);padding:18px 18px 14px;border-radius:14px;background:linear-gradient(#2c2d31,#1e1f22);border:1px solid #8a7046;box-shadow:inset 0 0 0 4px #1b1c1f,inset 0 0 0 5px #4f4029,0 12px 36px #000c;text-align:center}
+#itpop .ip-ic{width:64px;height:64px;margin:4px auto 8px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:radial-gradient(circle at 40% 35%,#4a3e26,#1b1c1f);box-shadow:0 0 0 2px #8a7046,0 0 18px #c9a54a44}
+#itpop h4{margin:0;font:700 22px "Gowun Batang",serif;color:var(--gold2)}
+#itpop .ip-ty{display:inline-block;margin:6px 0 10px;font-size:12px;padding:2px 10px;border-radius:999px;background:#3b3324;border:1px solid #5c4a2e;color:var(--ink)}
+#itpop .ip-ef{font-size:15px;color:#e8cf8a;font-weight:700;margin-bottom:8px}
+#itpop .ip-ds{font:16px/1.6 "Gowun Batang",serif;color:var(--ink);margin:0 0 12px;padding:10px 12px;border-top:1px solid #4f4029;border-bottom:1px solid #4f4029}
+#itpop .ip-lo{font-size:13px;color:var(--mut);margin-bottom:14px}
+#itpop .ip-x{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;font-size:18px;color:var(--gold2)}
+#itpop .ip-close{width:100%}
+.itn{background:none;border:0;box-shadow:none;padding:0;min-height:0;color:var(--gold2);text-decoration:underline dotted;text-underline-offset:3px;font:inherit;cursor:pointer}
+.ocard .oc-tags button.it{font-size:11.5px;padding:2px 7px;min-height:0;border-radius:999px;background:#3b3324;border:1px solid #8a7046;color:#e8cf8a}
 #bMus{min-width:40px;padding:0 10px;font-size:18px;color:var(--gold2)}
 #bMus.off{color:var(--mut);text-decoration:line-through;opacity:.6}
 /* 장수 정보 카드 */
@@ -718,9 +733,9 @@ function offCard(o){if(!o)return'';const l=o.l,rl=l&&S.lords[l]&&S.lords[l].rule
   if(!vis)return `<div class="ocard">${X}${face(o,88)}<div class="oc-b">${head}<p class="hint" style="margin:4px 0 0">능력과 내력은 알 수 없다. 이 세력에 첩자를 심으면 볼 수 있다.</p></div></div>`;
   const row=(k,key)=>{const v=o[key],b=o.b?o.b[key]:v,d=v-b;return `<span>${k}</span><i><b style="width:${Math.min(100,v/1.1)}%"></b></i><em>${v}${d>0?` <small>(+${d})</small>`:''}</em>`};
   const loy=rl?'':`<span>충성</span><i><b class="${o.loy<50?'lo':''}" style="width:${Math.min(100,o.loy)}%"></b></i><em>${o.loy}</em>`;
-  const tags=[`특기 ${apt?TUN[apt]:'없음'}`,`지휘 한도 ${fmt(ucap(o))}명`,...items.map(([n,,b])=>`${n} (${ibon(b)})`)];
+  const tags=[`특기 ${apt?TUN[apt]:'없음'}`,`지휘 한도 ${fmt(ucap(o))}명`];
   return `<div class="ocard">${X}${face(o,88)}<div class="oc-b">${head}<div class="oc-bars">${row('무력','w')}${row('지력','i')}${row('정치','p')}${row('매력','ch')}${row('통솔','ls')}${loy}</div>
-    <div class="oc-tags">${tags.map(t=>`<span>${t}</span>`).join('')}</div></div></div>`}
+    <div class="oc-tags">${tags.map(t=>`<span>${t}</span>`).join('')}${items.map(([n,,b])=>`<button class="it" data-it="${n}" title="보물 설명 보기">${n} (${ibon(b)})</button>`).join('')}</div></div></div>`}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S||busy)return;
   if(b.dataset.sort!=null){setSort(b.dataset.sort);panel();return}
   if(b.dataset.ocx){infoN=null;panel();return}
@@ -786,10 +801,23 @@ function itemSheet(c){
       const isR=x=>S.lords[x.l].ruler===x.n;if(!isR(to))to.loy=Math.min(100,to.loy+10);if(from&&!isR(from))from.loy=Math.max(0,from.loy-8);
       closeSheet();toast(`${j(to.n,'이','가')} ${j(n,'을','를')} 받았다`);render();save(true)});
 }
+// 보물 설명 창
+const ITIC={'무기':'⚔','명마':'🐎','서적':'📜','보물':'💎'};
+function itemPop(name){const it=ITEMS.find(x=>x[0]===name);if(!it)return;const st=S.items[name]||{},o=st.o?S.offs.find(x=>x.n===st.o):null;
+  const where=o?`${o.n} 소유 · ${o.l?lname(o.l):'재야'}${o.c?` (${o.c})`:''}`:`행방 묘연 · 소문으로는 ${st.c||'어딘가'} 근방에 있다고 한다`;
+  const p=$('itpop');p.innerHTML=`<div class="ip"><button class="ip-x" data-ipx="1" aria-label="보물 정보 닫기" title="닫기">✕</button>
+    <div class="ip-ic" aria-hidden="true">${ITIC[it[1]]||'✦'}</div><h4 id="iph">${it[0]}</h4><span class="ip-ty">${it[1]}</span>
+    <div class="ip-ef">${ibon(it[2])}</div><p class="ip-ds">${it[4]||'전해지는 이야기가 없다.'}</p><div class="ip-lo">${where}</div>
+    <button class="ip-close" data-ipx="1">보물 정보 닫기</button></div>`;
+  p.classList.add('open');p.querySelector('.ip-close').focus()}
+function itemPopClose(){$('itpop').classList.remove('open')}
+$('itpop').addEventListener('click',e=>{if(e.target.id==='itpop'||e.target.closest('[data-ipx]'))itemPopClose()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('itpop').classList.contains('open')){e.stopPropagation();itemPopClose()}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-it]');if(b){e.preventDefault();e.stopPropagation();itemPop(b.dataset.it)}},true);
 function treasures(){
   const rows=ITEMS.map(it=>{const st=S.items[it[0]],o=st.o?S.offs.find(x=>x.n===st.o):null;
-    return `<tr><td>${it[0]}</td><td>${it[1]}</td><td>${ibon(it[2])}</td><td>${o?`${o.n} (${o.l?lname(o.l):'재야'})`:`행방 묘연 · 소문: ${st.c} 근방`}</td></tr>`}).join('');
-  sheet('보물 목록',`<div class="scroll"><table><tr><th>보물</th><th>종류</th><th>효과</th><th>소재</th></tr>${rows}</table></div><p class="hint">숨겨진 보물은 그 성을 차지하고 '탐색'하면 찾을 수 있다. 지력이 높을수록 잘 찾는다.</p>`)}
+    return `<tr><td><button class="itn" data-it="${it[0]}">${it[0]}</button></td><td>${it[1]}</td><td>${ibon(it[2])}</td><td>${o?`${o.n} (${o.l?lname(o.l):'재야'})`:`행방 묘연 · 소문: ${st.c} 근방`}</td></tr>`}).join('');
+  sheet('보물 목록',`<div class="scroll"><table><tr><th>보물</th><th>종류</th><th>효과</th><th>소재</th></tr>${rows}</table></div><p class="hint">보물 이름을 누르면 설명이 나온다. 숨겨진 보물은 그 성을 차지하고 '탐색'하면 찾을 수 있다. 지력이 높을수록 잘 찾는다.</p>`)}
 function market(c){
   if(c.co<250)return toast('상업이 250 이상인 성에만 상인이 온다');
   const m=S.mk,tr=i=>{const hs=m.hist;if(hs.length<2)return '';const d=hs[hs.length-1][i]-hs[hs.length-2][i];return d>0.01?' ▲':d<-0.01?' ▼':' –'};
