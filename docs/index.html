@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#17181b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Overlord">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Nanum+Brush+Script&family=Song+Myung&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -260,6 +260,11 @@ select,input[type=text],input[type=number]{background:#1b1c1f;color:var(--ink);b
 .hp{background:#0f0f11;box-shadow:inset 0 0 0 1px #3a3222}
 #ending{background:radial-gradient(ellipse at 50% 20%,#34312a 0%,#17181b 60%,#0b0b0c 100%)}
 #panel .st>div{background:#1b1c1f;border:1px solid #3a3222}
+/* 아이폰: 길게 눌러 글자 선택·메뉴 막기, 당겨서 튕기기 막기 */
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+button{touch-action:manipulation}
+@media (max-height:460px){.zm{gap:4px!important}.zm button{width:36px!important;height:36px!important;min-height:0!important;font-size:12px!important}}
 /* 지도만 전체보기 */
 body.mapfull .top,body.mapfull #panel{display:none!important}
 body.mapfull #mapw{flex:1 1 100%!important;max-width:none;min-height:0}
@@ -598,6 +603,10 @@ window.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const 
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 const pend=e=>pts.delete(e.pointerId);window.addEventListener('pointerup',pend);window.addEventListener('pointercancel',pend);
 $('map').addEventListener('wheel',e=>{e.preventDefault();const r=$('map').getBoundingClientRect();zoomAt(e.deltaY>0?1.15:1/1.15,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
+// 아이폰 Safari: 두 손가락 확대가 페이지 전체를 키우지 않게 (지도·전장 확대는 게임이 직접 처리)
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+// 세이브가 브라우저 정리로 지워지지 않게 영구 저장을 요청
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 function mapFull(on){on=on??!document.body.classList.contains('mapfull');document.body.classList.toggle('mapfull',on);const b=$('zf');b.textContent=on?'닫기':'전체';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'전체보기 닫기':'지도만 전체보기');
   try{const d=document;if(on&&d.documentElement.requestFullscreen&&!d.fullscreenElement)d.documentElement.requestFullscreen().catch(()=>{});else if(!on&&d.fullscreenElement)d.exitFullscreen().catch(()=>{})}catch(e){}}
 $('zf').onclick=()=>mapFull();addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('mapfull')&&!$('sh').classList.contains('open'))mapFull(false)});
@@ -1671,6 +1680,9 @@ async function exportSaves(){if(S&&S.pl)save(true);const keys=allSaves();if(!Obj
     let uri=null;try{uri=(await FS.writeFile({path:fn,data:body,directory:'CACHE',encoding:'utf8'})).uri}catch(e){}
     sheet('세이브 내보내기',`<p>${where?`<b>${where}</b>(으)로 저장했다.`:'문서 폴더에 바로 저장하지 못했다.'}</p><p class="hint">앱을 지우기 전에 이 파일을 드라이브·카카오톡 나에게 보내기 등으로 따로 보관해 두면 안전하다. 다시 설치한 뒤 <b>불러오기 → 파일에서 가져오기</b>로 되살린다.</p>${uri&&SH?'<button class="pri" id="exsh" style="width:100%">다른 곳에 보내기 / 저장 (공유)</button>':''}`);
     if($('exsh'))$('exsh').onclick=()=>SH.share({title:'Eastern Overlord 세이브',files:[uri],dialogTitle:'세이브 파일 보내기'}).catch(()=>{});return}
+  // 아이폰·아이패드: 공유 시트로 보낸다 (파일 앱에 저장, 카카오톡 나에게 보내기 등)
+  const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  if(IOS&&navigator.canShare){try{const file=new File([body],fn,{type:'application/json'});if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Eastern Overlord 세이브'});toast('세이브를 보냈다');return}}catch(e){if(e&&e.name==='AbortError')return}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(`${fn} 내려받기`)}catch(e){toast('이 환경에서는 파일로 내보낼 수 없다')}}
 function importSaves(){const inp=document.createElement('input');inp.type='file';inp.style.display='none';document.body.appendChild(inp);
   inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result)}catch(e){return toast('세이브 파일이 아니다')}
