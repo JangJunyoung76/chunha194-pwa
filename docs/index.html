@@ -906,9 +906,9 @@ function cmd(k){
   if(!actor)return pickOfficer(k);
   const c=C(sel),o=S.offs.find(x=>x.n===actor);if(!o||o.done){actor=null;return pickOfficer(k)}
   const done=msg=>{o.done=true;toast(msg);render();save(true)};
-  if(k==='fa'||k==='co'){if(c.g<50)return toast('금이 부족하다');c.g-=50;const v=Math.round(o.p/8+rnd(2,8));
+  if(k==='fa'||k==='co'){if(c.g<50)return toast('금이 부족하다');c.g-=50;const v=Math.round(o.p/4+rnd(5,12));
     if(k==='fa'){c.fa=Math.min(999,c.fa+v);done(`${o.n}: 농업 +${v}`)}else{c.co=Math.min(999,c.co+v);done(`${o.n}: 상업 +${v}`)}}
-  else if(k==='df'){if(c.g<60)return toast('금이 부족하다');c.g-=60;const v=Math.round(o.p/20+rnd(2,5));c.df=Math.min(100,c.df+v);done(`${o.n}: 성벽 +${v}`)}
+  else if(k==='df'){if(c.g<60)return toast('금이 부족하다');c.g-=60;const v=Math.round(o.p/10+rnd(3,7));c.df=Math.min(100,c.df+v);done(`${o.n}: 성벽 +${v}`)}
   else if(k==='tra'){const v=Math.round(o.ls/12+rnd(2,6));c.tr=Math.min(100,c.tr+v);done(`${o.n}: 훈련 +${v}`)}
   else if(k==='alm'){if(c.f<200)return toast('식량이 부족하다');c.f-=200;const v=Math.round(o.p/25+o.ch/25+rnd(2,5));c.lo=Math.min(100,c.lo+v);done(`${o.n}: 민심 +${v}`)}
   else if(k==='dist'){if(c.lo>=100)return toast('민심이 이미 최고다');if(c.f<100&&c.g<10)return toast('나눠 줄 식량이나 금이 없다');
@@ -1682,7 +1682,7 @@ async function ai(){
         if(r.win&&help&&dOld===help)S.req=null;
         continue}
       if(c.g>=150&&c.t<3000+c.fa*8){const a=Math.min(2000,Math.floor(c.g*0.6/10)*100,Math.floor(c.pop*0.06/100)*100);if(a>0){fixU(c);c.g-=a/10;c.tr=Math.round(c.tr*c.t/(c.t+a));c.t+=a;c.pop-=a;c.lo=Math.max(0,c.lo-Math.round(a/250))}}
-      if(c.g>=50){c.g-=50;if(Math.random()<0.5)c.fa=Math.min(999,c.fa+rnd(4,10));else c.co=Math.min(999,c.co+rnd(4,10))}
+      if(c.g>=50){c.g-=50;if(Math.random()<0.5)c.fa=Math.min(999,c.fa+rnd(10,22));else c.co=Math.min(999,c.co+rnd(10,22))}
       if(c.co>=250&&c.wp<c.t*0.7&&c.g>200){const u=price('w'),q=Math.min(c.t-c.wp,Math.floor((c.g-150)/u)*100);if(q>0){c.g-=Math.round(q/100*u);c.wp+=q}}
       if(c.co>=250&&c.f<c.t/100*6&&c.g>120){const u=price('r'),q=Math.floor((c.g-80)/u)*100;if(q>0){c.g-=Math.round(q/100*u);c.f+=q}}
       if(c.co>=250&&c.bw<c.t*0.25&&c.g>250){const u=price('b'),q=Math.min(Math.round(c.t*0.3)-c.bw,Math.floor((c.g-180)/u)*100);if(q>0){c.g-=Math.round(q/100*u);c.bw+=q}}
