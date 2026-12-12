@@ -361,6 +361,10 @@ const OFF=[
 ['장포',84,45,40,'유비','하비'],['하후패',82,60,50,'조조','진류'],['조상',60,50,55,'조조','허창'],['허유',30,82,70,'원소','업'],['동백',20,55,50,'이각','장안'],['대조영',92,84,86,'고국천왕','국내성'],['대중상',80,74,72,'고국천왕','국내성'],['걸사비우',88,60,50,'고국천왕','국내성'],['이해고',84,62,50,'','양평'],['성충',40,90,86,'초고왕','위례성'],['흥수',35,88,84,'초고왕','위례성'],['상영',82,60,55,'초고왕','위례성'],['충상',78,58,52,'초고왕','위례성'],['부여풍',70,62,58,'초고왕','위례성'],['복신',84,80,66,'초고왕','위례성'],['도침',60,78,64,'초고왕','위례성'],['의직',82,55,48,'초고왕','위례성'],['설계두',82,55,45,'벌휴','금성'],['온군해',80,52,48,'벌휴','금성'],['천존',78,66,60,'벌휴','금성'],['김원술',80,58,50,'벌휴','금성'],['검군',55,60,58,'벌휴','금성'],['왕직',74,58,52,'초고왕','위례성'],['임존',76,60,55,'초고왕','위례성'],['사택지적',30,82,86,'초고왕','위례성'],['부여융',62,70,72,'초고왕','위례성'],['부여태',66,62,60,'초고왕','위례성'],['고선지',92,80,62,'고국천왕','국내성'],['흑수돌',82,40,30,'','흑수성'],['이진충',84,62,70,'','양평'],['손만영',80,58,55,'','양평']];
 // 인구 (194년 무렵 군국 규모를 참고한 게임용 값)
 const POP={'카라코룸':60000,'아브라가':40000,'흑수성':30000,'중흥부':150000,'상도':50000,'회령':60000,'진류':420000,'허창':380000,'곡부':260000,'업':500000,'남피':300000,'한단':320000,'북평':220000,'임치':400000,'하비':300000,'수춘':380000,'완':330000,'진현':300000,'회계':200000,'오':260000,'양양':350000,'강릉':300000,'장사':230000,'성도':550000,'강주':280000,'한중':200000,'무위':120000,'장안':180000,'안읍':160000,'복양':250000,'국내성':150000,'위례성':140000,'금성':130000,'교지':300000,'임읍':90000,'낙양':60000,'건업':180000,'진양':150000,'운중':50000,'양평':90000,'상구':200000,'낙랑':120000,'번우':160000};
+// 인구 성장 (게임용): 민심·세율·농업·상업에 따라 월 성장률이 정해지고, 성마다 상한(개간·상업으로 늘어남)에 가까워질수록 느려진다
+const popCap=c=>Math.round((POP[c.n]||100000)*(2+c.fa/250+c.co/500));
+function popRate(c){const r=0.006+(c.lo-50)/5000-(c.tax-20)/2500+c.fa/100000+c.co/200000;return r>0?r*Math.max(0,1-c.pop/popCap(c)):r}
+const fpct=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
 const taxOf=(c,rate=c.tax)=>Math.round(c.pop/10000*rate/20*(0.5+c.co/1000)*(0.5+c.lo/200));
 // 시장: 쌀값·무기값은 물가 지수, 금값은 금의 가치. 실제 가격 = 기준가 × 지수 ÷ 금값
 const MK0={r:1,g:1,w:1};
@@ -703,7 +707,7 @@ function ask(title,body,btns){return new Promise(res=>{
   $('sh').classList.add('open');onIn=null;
   $('sh').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const v={};$('sh').querySelectorAll('select,input').forEach(e=>{v[e.id]=e.value});closeSheet();res({id:b.dataset.r,v})});
 })}
-function cityStats(c){return [['인구',fpop(c.pop)],['세율',c.tax+'%'],['월 세수',fmt(taxOf(c))],['금',fmt(c.g)],['식량',fmt(c.f)],['병력',fmt(c.t)],['활',fmt(c.bw)],['말',fmt(c.hs)],...(c.rm||c.ct||c.o===S.pl?[['공성병기',`<span class="mpv">충차 ${c.rm||0} · 투석 ${c.ct||0}</span>`]]:[]),...(c.xb||XBC.includes(c.n)?[['연노',fmt(c.xb)]]:[]),['선박',`${c.bt}척`],['무기',fmt(c.wp)],['훈련',c.tr],['농업',c.fa],['상업',c.co],['성벽',c.df],['민심',c.lo]]}
+function cityStats(c){return [['인구',`${fpop(c.pop)} <small style="color:${popRate(c)>=0?'var(--ok)':'#e07a6a'}">${fpct(popRate(c))}/월</small>`],['세율',c.tax+'%'],['월 세수',fmt(taxOf(c))],['금',fmt(c.g)],['식량',fmt(c.f)],['병력',fmt(c.t)],['활',fmt(c.bw)],['말',fmt(c.hs)],...(c.rm||c.ct||c.o===S.pl?[['공성병기',`<span class="mpv">충차 ${c.rm||0} · 투석 ${c.ct||0}</span>`]]:[]),...(c.xb||XBC.includes(c.n)?[['연노',fmt(c.xb)]]:[]),['선박',`${c.bt}척`],['무기',fmt(c.wp)],['훈련',c.tr],['농업',c.fa],['상업',c.co],['성벽',c.df],['민심',c.lo]]}
 function cityInfo(c){const os=sortOffs(offsIn(c)),rl=S.lords[c.o];
   return `<p class="hint" style="margin-top:0">군주 ${lname(c.o)} · 장수 ${os.length}명${ANC[c.n]?` · 내력: ${ANC[c.n]}`:''}</p><div class="st">${cityStats(c).map(([k,v])=>`<div><small>${k}</small><b>${typeof v==='number'?fmt(v):v}</b></div>`).join('')}</div>
   <div class="ros" style="margin-top:10px">${os.map(o=>`<div class="pick">${face(o,44)}<span><b>${o.n}${rl&&rl.ruler===o.n?' (군주)':''}</b><small>무${o.w} 지${o.i} 정${o.p} 매${o.ch} 통${o.ls} 충${rl&&rl.ruler===o.n?'-':o.loy}${o.done?' · 명령 완료':''}</small></span></div>`).join('')}</div>`}
@@ -842,7 +846,7 @@ function market(c){
 function taxSheet(c){
   sheet(`세율 · ${c.n} (인구 ${fpop(c.pop)})`,slider('tx','세율 (%)',60,5,c.tax)+`<p class="hint" id="txi"></p><div class="ckl"><label><input type="checkbox" id="txa">모든 아군 성에 같은 세율 적용</label></div>`,'적용',()=>{
     const v=+$('tx').value,all=$('txa').checked;(all?citiesOf(S.pl):[c]).forEach(x=>x.tax=v);closeSheet();toast(`${all?'모든 성':c.n} 세율 ${v}%`);render();save(true)},
-    ()=>{const v=+$('tx').value,d=v>30?`민심이 매달 약 ${Math.ceil((v-30)/10)}씩 떨어지고 인구가 줄어든다`:v<15?'민심이 오르고 인구가 빨리 는다':'민심과 인구에 큰 영향이 없다';
+    ()=>{const v=+$('tx').value,d=v>30?`민심이 매달 약 ${Math.ceil((v-30)/10)}씩 떨어지고 인구가 줄어든다`:v<15?'민심이 오르고 인구가 빨리 는다':'민심에 큰 영향이 없다';
       $('txi').textContent=`예상 월 세수 금 ${fmt(taxOf(c,v))} (지금 ${fmt(taxOf(c))}) · ${d}`});
 }
 
@@ -1698,7 +1702,7 @@ async function endTurn(){
     if(c.o!==S.pl)c.tax=c.g<150?25:20;
     c.g+=taxOf(c);c.f-=Math.round(c.t/100);
     if(c.tax>30)c.lo=Math.max(0,c.lo-Math.ceil((c.tax-30)/10));else if(c.tax<15&&Math.random()<0.6)c.lo=Math.min(100,c.lo+1);
-    c.pop=Math.max(5000,Math.round(c.pop*(1+0.0015+(c.lo-50)/25000-(c.tax-20)/12000+c.fa/600000)));
+    c.pop=Math.max(5000,Math.round(c.pop*(1+popRate(c))));
     if(S.m===7){const h=Math.round(c.fa*4*k);c.f+=h;if(c.o===S.pl)harvest+=h}
     if(c.f<0){c.f=0;c.t=Math.round(c.t*0.9);c.pop=Math.round(c.pop*0.97);if(c.o===S.pl)starve.push(c.n)}
     if(c.o===S.pl&&c.lo<60&&Math.random()<0.5)c.lo++;}
