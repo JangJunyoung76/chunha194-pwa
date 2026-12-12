@@ -89,7 +89,8 @@ jobs:
           rm -rf game && mkdir game && cp -r ../docs/* game/
           npm ci --no-audit --no-fund
           npm version 1.0.${{ github.run_number }} --no-git-tag-version
-          npx electron-builder --mac dmg --arm64 --x64 --publish never
+          npx electron-builder --mac dmg --arm64 --publish never
+          npx electron-builder --mac dmg --x64 --publish never
           ls -la dist
       - name: 릴리스에 맥 앱 올리기
         env:
