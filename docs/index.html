@@ -264,6 +264,22 @@ select,input[type=text],input[type=number]{background:#1b1c1f;color:var(--ink);b
 body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 input,textarea,select{-webkit-user-select:text;user-select:text}
 button{touch-action:manipulation}
+/* 장수 정보 카드 */
+.ocard{display:flex;gap:12px;margin:8px 0 10px;padding:12px;border-radius:12px;background:linear-gradient(#2a2b2f,#1e1f22);border:1px solid #8a7046;box-shadow:inset 0 0 0 3px #1b1c1f,inset 0 0 0 4px #4f4029}
+.ocard .pf{flex:none;border-radius:6px}
+.ocard .oc-b{flex:1;min-width:0}
+.ocard h4{margin:0 0 2px;font:700 19px "Gowun Batang",serif;color:var(--gold2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ocard h4 .chip{font:500 12px "Noto Sans KR",sans-serif}
+.ocard .oc-sub{font-size:12px;color:var(--mut);margin-bottom:6px}
+.ocard .oc-bars{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center;font-size:12.5px}
+.ocard .oc-bars i{display:block;height:7px;border-radius:4px;background:#111214;box-shadow:inset 0 0 0 1px #3a3222;overflow:hidden}
+.ocard .oc-bars i b{display:block;height:100%;background:linear-gradient(90deg,#8a6420,#e8cf8a)}
+.ocard .oc-bars i b.lo{background:linear-gradient(90deg,#7a201b,#c8372d)}
+.ocard .oc-bars em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.ocard .oc-bars em small{color:#e8cf8a;font-size:11px}
+.ocard .oc-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.ocard .oc-tags span{font-size:11.5px;padding:2px 7px;border-radius:999px;background:#3b3324;border:1px solid #5c4a2e}
+@media (max-width:420px){.ocard{flex-direction:column;align-items:center;text-align:center}.ocard h4{justify-content:center}.ocard .oc-b{width:100%;text-align:left}}
 @media (max-height:460px){.zm{gap:4px!important}.zm button{width:36px!important;height:36px!important;min-height:0!important;font-size:12px!important}}
 /* 지도만 전체보기 */
 body.mapfull .top,body.mapfull #panel{display:none!important}
@@ -583,7 +599,7 @@ function drawMap(){
     <text y="23">${n}</text><text class="tk" x="12" y="4" style="text-anchor:start">${seen(c.o)?(c.t/1000).toFixed(1)+'k':'?'}</text></g>`});
   $('map').innerHTML=s;
 }
-$('map').addEventListener('click',e=>{if(drag>8)return;const g=e.target.closest('.city');if(!g||!S)return;sel=g.dataset.c;actor=null;render()});
+$('map').addEventListener('click',e=>{if(drag>8)return;const g=e.target.closest('.city');if(!g||!S)return;sel=g.dataset.c;actor=null;infoN=null;render()});
 
 /* ---------- 지도 이동·확대 ---------- */
 const vb={x:200,y:120,w:440},MB=[-80,-200,880,860];let drag=0;const pts=new Map();
@@ -644,8 +660,9 @@ function panel(){
   const fr=free(c.n);
   let h=`<div class="ch"><h2>${c.n}</h2><span class="chip"><i class="dot" style="background:${lcol(c.o)}"></i>${lname(c.o)}</span><span class="chip" title="이 성의 장수">장수 ${os.length}명${mine&&os.length?` · 명령 가능 ${os.filter(x=>!x.done).length}`:''}</span>${relTag(c.o)}</div>${ANC[c.n]?`<p class="hint" style="margin:-4px 0 10px">내력: ${ANC[c.n]}</p>`:''}
   <div class="st">${st.map(([k,v])=>`<div><small>${k}</small><b>${typeof v==='number'?fmt(v):v}</b></div>`).join('')}</div>`;
-  let offH=`<div class="lab" style="margin-top:14px">${mine?'명령할 장수 선택':'주둔 장수'}</div>${os.length>1?sortBar():''}
-  <div class="offs">${os.length?os.map(o=>`<button class="off ${o.n===actor?'on':''} ${o.done?'dn':''}" data-o="${o.n}" ${mine?'':'disabled'}>${face(o,36)}<span>${o.n}${S.lords[o.l].ruler===o.n?' (군주)':''}${itemsOf(o).length?` <i class="gem">보${itemsOf(o).length}</i>`:''}<small>무${o.w} 지${o.i} 정${o.p}${o.done?' 완료':''}</small><small>매${o.ch} 통${o.ls} 충${S.lords[o.l].ruler===o.n?'-':o.loy}</small></span></button>`).join(''):'<span class="hint">없음</span>'}</div>`;
+  const shown=os.find(o=>o.n===(infoN||actor));
+  let offH=`<div class="lab" style="margin-top:14px">${mine?'명령할 장수 선택':'주둔 장수 (눌러서 정보 보기)'}</div>${shown?offCard(shown):''}${os.length>1?sortBar():''}
+  <div class="offs">${os.length?os.map(o=>`<button class="off ${o.n===infoN||o.n===actor?'on':''} ${o.done?'dn':''}" data-o="${o.n}">${face(o,36)}<span>${o.n}${S.lords[o.l].ruler===o.n?' (군주)':''}${itemsOf(o).length?` <i class="gem">보${itemsOf(o).length}</i>`:''}<small>무${o.w} 지${o.i} 정${o.p}${o.done?' 완료':''}</small><small>매${o.ch} 통${o.ls} 충${S.lords[o.l].ruler===o.n?'-':o.loy}</small></span></button>`).join(''):'<span class="hint">없음</span>'}</div>`;
   if(mine){
     const CT=CATS.find(x=>x[0]===cat);
     h+=`<div class="mhead"><span>명 령</span></div>`+(CT?`<div class="subh"><button data-cat="" class="back">‹ 분류</button><b>${CT[1]}</b></div><div class="cmds sub">${CT[2].map(k=>{if(k[0]==='#'){const [n,d]=XB_[k];return `<button data-x="${k.slice(1)}">${n}<small>${k==='#tax'?`현재 ${c.tax}%`:k==='#mkt'?`쌀 ${price('r')} · 무기 ${price('w')}`:k==='#itm'?`보물 ${offsIn(c).reduce((a,o)=>a+itemsOf(o).length,0)}개`:d}</small></button>`}const [,n,d]=CMDS.find(x=>x[0]===k);return `<button data-k="${k}" ${free0?'':'disabled'}>${n}<small>${d}</small></button>`}).join('')}</div>`
@@ -655,9 +672,21 @@ function panel(){
   }else h+=offH+`<p class="hint">인접한 아군 성에서 출진하면 공격할 수 있다.</p>`;
   $('panel').innerHTML=h;
 }
+// 장수 정보 카드
+let infoN=null;
+function offCard(o){if(!o)return'';const l=o.l,rl=l&&S.lords[l]&&S.lords[l].ruler===o.n,vis=seen(l);
+  const role=rl?'군주':l?'장수':'재야',items=itemsOf(o),apt=APT[o.n];
+  const head=`<h4>${o.n}<span class="chip"><i class="dot" style="background:${lcol(l)}"></i>${l?lname(l):'재야'}</span>${role!=='장수'?`<span class="chip">${role}</span>`:''}</h4>
+    <div class="oc-sub">${o.c?`${o.c} 주둔`:'위치 미상'}${l===S.pl&&!rl?(o.done?' · 이번 달 명령 완료':' · 명령 대기'):''}</div>`;
+  if(!vis)return `<div class="ocard">${face(o,88)}<div class="oc-b">${head}<p class="hint" style="margin:4px 0 0">능력과 내력은 알 수 없다. 이 세력에 첩자를 심으면 볼 수 있다.</p></div></div>`;
+  const row=(k,key)=>{const v=o[key],b=o.b?o.b[key]:v,d=v-b;return `<span>${k}</span><i><b style="width:${Math.min(100,v/1.1)}%"></b></i><em>${v}${d>0?` <small>(+${d})</small>`:''}</em>`};
+  const loy=rl?'':`<span>충성</span><i><b class="${o.loy<50?'lo':''}" style="width:${Math.min(100,o.loy)}%"></b></i><em>${o.loy}</em>`;
+  const tags=[`특기 ${apt?TUN[apt]:'없음'}`,`지휘 한도 ${fmt(ucap(o))}명`,...items.map(([n,,b])=>`${n} (${ibon(b)})`)];
+  return `<div class="ocard">${face(o,88)}<div class="oc-b">${head}<div class="oc-bars">${row('무력','w')}${row('지력','i')}${row('정치','p')}${row('매력','ch')}${row('통솔','ls')}${loy}</div>
+    <div class="oc-tags">${tags.map(t=>`<span>${t}</span>`).join('')}</div></div></div>`}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S||busy)return;
   if(b.dataset.sort!=null){setSort(b.dataset.sort);panel();return}
-  if(b.dataset.o){actor=actor===b.dataset.o?null:b.dataset.o;panel();return}
+  if(b.dataset.o){const n=b.dataset.o,c=C(sel),o=S.offs.find(x=>x.n===n);infoN=infoN===n?null:n;if(c&&c.o===S.pl)actor=infoN&&o&&!o.done?n:null;panel();return}
   if(b.dataset.cat!=null){if(b.dataset.cat==='mkt')return market(C(sel));cat=b.dataset.cat||null;panel();return}
   if(b.dataset.x){const x=b.dataset.x,c=C(sel);
     if(x==='tax')return taxSheet(c);if(x==='mkt')return market(c);if(x==='itm')return itemSheet(c);if(x==='ros')return roster();if(x==='tre')return treasures();
