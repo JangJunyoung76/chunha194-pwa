@@ -277,6 +277,10 @@ button{touch-action:manipulation}
 #itpop .ip-lo{font-size:13px;color:var(--mut);margin-bottom:14px}
 #itpop .ip-x{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;font-size:18px;color:var(--gold2)}
 #itpop .ip-close{width:100%}
+#itpop .ip-img{display:block;width:100%;max-width:320px;aspect-ratio:320/262;object-fit:cover;margin:2px auto 10px;border-radius:8px;box-shadow:0 0 0 1px #8a7046,0 6px 18px #000a}
+#itpop .ip{max-height:94dvh;overflow:auto}
+.itn img{width:40px;height:33px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:8px;box-shadow:0 0 0 1px #5c4a2e}
+.itn{display:inline-flex;align-items:center;text-align:left}
 .itn{background:none;border:0;box-shadow:none;padding:0;min-height:0;color:var(--gold2);text-decoration:underline dotted;text-underline-offset:3px;font:inherit;cursor:pointer}
 .ocard .oc-tags button.it{font-size:11.5px;padding:2px 7px;min-height:0;border-radius:999px;background:#3b3324;border:1px solid #8a7046;color:#e8cf8a}
 #bMus{min-width:40px;padding:0 10px;font-size:18px;color:var(--gold2)}
@@ -382,6 +386,7 @@ const sortOffs=(a,k=osort)=>k?[...a].sort((x,y)=>(k==='loy'?((S.lords[x.l]&&S.lo
 const sortBar=()=>`<div class="sortb" role="group" aria-label="장수 정렬">${SORTS.map(([k,n])=>`<button data-sort="${k}" class="${osort===k?'on':''}">${n}${k&&osort===k?(k==='loy'?' ↑':' ↓'):''}</button>`).join('')}</div>`;
 function setSort(k){osort=k;try{localStorage.setItem('chg194sort',k)}catch(e){}}
 // 보물: [이름, 종류, 능력 보너스, 처음 주인(장수 이름) 또는 '@숨겨진 성', 설명]
+const ITIMG={"청룡언월도":"i01.jpg","장팔사모":"i02.jpg","방천화극":"i03.jpg","쌍고검":"i04.jpg","의천검":"i05.jpg","청홍검":"i06.jpg","고정도":"i07.jpg","칠성검":"i08.jpg","동명성왕의 활":"i09.jpg","계림보검":"i10.jpg","비형랑의 도깨비 칼":"i11.jpg","문무왕의 호국보검":"i12.jpg","노궁":"i13.jpg","금관총 이사지왕의 대도":"i14.jpg","화랑의 사인검":"i15.jpg","적토마":"i16.jpg","절영":"i17.jpg","적로":"i18.jpg","손자병법":"i19.jpg","육도":"i20.jpg","맹덕신서":"i21.jpg","태평요술서":"i22.jpg","춘추좌씨전":"i23.jpg","논어":"i24.jpg","전국옥새":"i25.jpg","백우선":"i26.jpg","천사옥대":"i27.jpg","만파식적":"i28.jpg","칠지도":"i29.jpg","동고":"i30.jpg","상아 홀":"i31.jpg","유기":"i32.jpg","신집":"i33.jpg","서기":"i34.jpg","백제삼서":"i35.jpg","국사":"i36.jpg","화랑세기":"i37.jpg","계원필경":"i38.jpg","금강삼매경론":"i39.jpg","왕오천축국전":"i40.jpg"}; // 보물 그림 (items/)
 const ITEMS=[
  ['청룡언월도','무기',{w:5},'관우','관우가 들었다고 전하는 큰 칼'],['장팔사모','무기',{w:4},'장비','길이 1장 8척의 뱀 모양 창'],['방천화극','무기',{w:5},'여포','여포의 화극'],
  ['쌍고검','무기',{w:2,ch:2},'유비','한 쌍의 검'],['의천검','무기',{w:3,ch:2},'조조','조조가 아끼던 보검'],['청홍검','무기',{w:4},'@진류','의천검과 짝을 이루는 보검'],
@@ -391,7 +396,7 @@ const ITEMS=[
  ['태평요술서','서적',{i:5},'@한단','황건적 장각이 얻었다는 도서'],['춘추좌씨전','서적',{i:2,p:3},'관우','관우가 즐겨 읽었다는 역사서'],['논어','서적',{p:4,ch:1},'@곡부','공자의 말씀을 모은 책'],
  ['전국옥새','보물',{ch:8},'@낙양','진시황 이래 황제의 도장. 낙양의 우물 속에 잠겼다고 전한다'],['백우선','보물',{i:3,ch:2},'@양양','흰 깃털 부채'],
  ['천사옥대','보물',{ch:5,p:1},'진평왕','하늘이 내렸다는 신라 삼보의 하나'],['만파식적','보물',{ch:4,p:2},'@금성','불면 나라의 근심이 그친다는 신라의 피리'],
- ['칠지도','보물',{ch:4,ls:1},'@위례성','가지가 일곱인 백제의 칼'],['동고','보물',{ch:3},'사섭','남방의 큰 청동북'],['상아 홀','보물',{ch:3,p:1},'구련','임읍 왕의 상아 홀']];
+ ['칠지도','보물',{ch:4,ls:1},'@위례성','가지가 일곱인 백제의 칼'],['동고','보물',{ch:3},'사섭','남방의 큰 청동북'],['상아 홀','보물',{ch:3,p:1},'구련','임읍 왕의 상아 홀'],['계림보검','무기',{w:3,ch:2},'@금성','금과 석류석으로 꾸민 단검. 신라 계림에서 나왔으며 멀리 서역에서 건너왔다고 전한다'],['비형랑의 도깨비 칼','무기',{w:4,i:1},'@금성','밤마다 귀신을 부렸다는 비형랑이 지녔다는 칼'],['문무왕의 호국보검','무기',{w:3,ls:3},'문무왕','죽어서도 동해의 용이 되어 나라를 지키겠다던 문무왕의 칼'],['노궁','무기',{w:2,ls:2},'@국내성','여러 발을 쏘는 고구려의 큰 쇠뇌'],['금관총 이사지왕의 대도','무기',{w:3,ch:3},'@금성','금관총에서 나온, 이사지왕의 이름이 새겨진 큰 칼'],['화랑의 사인검','무기',{w:2,ls:1,ch:1},'사다함','화랑이 몸에 지녔다는 사귀를 물리치는 칼'],['유기','서적',{i:3,p:2},'@국내성','고구려 초기에 엮었다는 백 권의 역사서'],['신집','서적',{i:3,p:2},'@국내성','유기를 다섯 권으로 간추려 새로 엮은 고구려 역사서'],['서기','서적',{i:3,p:2},'@위례성','근초고왕 때 박사 고흥이 지었다는 백제의 역사서'],['백제삼서','서적',{i:4,p:1},'@위례성','백제기·백제신찬·백제본기, 세 권의 백제 역사서'],['국사','서적',{i:2,p:3},'거칠부','진흥왕의 명으로 거칠부가 엮은 신라의 역사서'],['화랑세기','서적',{i:2,ch:3},'@금성','김대문이 역대 화랑들의 이야기를 적었다는 책'],['계원필경','서적',{i:4,p:1},'@금성','당나라에서 이름을 떨친 최치원의 문집'],['금강삼매경론','서적',{i:3,ch:2},'원효','원효가 소 수레 위에서 지었다는 경전 풀이'],['왕오천축국전','서적',{i:3,ls:1},'@금성','혜초가 다섯 천축국을 걸어 다녀와 적은 여행기']];
 const IK={w:'무력',i:'지력',p:'정치',ch:'매력',ls:'통솔'};
 const ibon=b=>Object.entries(b).map(([k,v])=>`${IK[k]}+${v}`).join(' ');
 function initItems(){if(!S.items)S.items={};ITEMS.forEach(([n,,,own])=>{if(S.items[n])return;if(own[0]==='@')S.items[n]={o:'',c:own.slice(1)};else{const o=S.offs.find(x=>x.n===own&&!x.dead);S.items[n]=o?{o:o.n,c:''}:{o:'',c:o?o.c:'낙양'}}});S.offs.forEach(applyItems)}
@@ -806,7 +811,7 @@ const ITIC={'무기':'⚔','명마':'🐎','서적':'📜','보물':'💎'};
 function itemPop(name){const it=ITEMS.find(x=>x[0]===name);if(!it)return;const st=S.items[name]||{},o=st.o?S.offs.find(x=>x.n===st.o):null;
   const where=o?`${o.n} 소유 · ${o.l?lname(o.l):'재야'}${o.c?` (${o.c})`:''}`:`행방 묘연 · 소문으로는 ${st.c||'어딘가'} 근방에 있다고 한다`;
   const p=$('itpop');p.innerHTML=`<div class="ip"><button class="ip-x" data-ipx="1" aria-label="보물 정보 닫기" title="닫기">✕</button>
-    <div class="ip-ic" aria-hidden="true">${ITIC[it[1]]||'✦'}</div><h4 id="iph">${it[0]}</h4><span class="ip-ty">${it[1]}</span>
+    ${ITIMG[it[0]]?`<img class="ip-img" src="items/${ITIMG[it[0]]}" alt="${it[0]} 그림">`:`<div class="ip-ic" aria-hidden="true">${ITIC[it[1]]||'✦'}</div>`}<h4 id="iph">${it[0]}</h4><span class="ip-ty">${it[1]}</span>
     <div class="ip-ef">${ibon(it[2])}</div><p class="ip-ds">${it[4]||'전해지는 이야기가 없다.'}</p><div class="ip-lo">${where}</div>
     <button class="ip-close" data-ipx="1">보물 정보 닫기</button></div>`;
   p.classList.add('open');p.querySelector('.ip-close').focus()}
@@ -816,7 +821,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&$('itpop').classList.contain
 document.addEventListener('click',e=>{const b=e.target.closest('[data-it]');if(b){e.preventDefault();e.stopPropagation();itemPop(b.dataset.it)}},true);
 function treasures(){
   const rows=ITEMS.map(it=>{const st=S.items[it[0]],o=st.o?S.offs.find(x=>x.n===st.o):null;
-    return `<tr><td><button class="itn" data-it="${it[0]}">${it[0]}</button></td><td>${it[1]}</td><td>${ibon(it[2])}</td><td>${o?`${o.n} (${o.l?lname(o.l):'재야'})`:`행방 묘연 · 소문: ${st.c} 근방`}</td></tr>`}).join('');
+    return `<tr><td><button class="itn" data-it="${it[0]}">${ITIMG[it[0]]?`<img src="items/${ITIMG[it[0]]}" alt="" loading="lazy">`:''}${it[0]}</button></td><td>${it[1]}</td><td>${ibon(it[2])}</td><td>${o?`${o.n} (${o.l?lname(o.l):'재야'})`:`행방 묘연 · 소문: ${st.c} 근방`}</td></tr>`}).join('');
   sheet('보물 목록',`<div class="scroll"><table><tr><th>보물</th><th>종류</th><th>효과</th><th>소재</th></tr>${rows}</table></div><p class="hint">보물 이름을 누르면 설명이 나온다. 숨겨진 보물은 그 성을 차지하고 '탐색'하면 찾을 수 있다. 지력이 높을수록 잘 찾는다.</p>`)}
 function market(c){
   if(c.co<250)return toast('상업이 250 이상인 성에만 상인이 온다');
