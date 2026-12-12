@@ -1,0 +1,41 @@
+{
+  "name": "eastern-overlord",
+  "productName": "Eastern Overlord",
+  "version": "1.0.0",
+  "description": "Eastern Overlord 맥 앱",
+  "author": "JangJunyoung76",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "io.github.jangjunyoung76.easternoverlord",
+    "productName": "Eastern Overlord",
+    "copyright": "JangJunyoung76",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "game/**/*"],
+    "afterPack": "./adhoc-sign.js",
+    "mac": {
+      "category": "public.app-category.strategy-games",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": ["dmg"],
+      "artifactName": "EasternOverlord-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Eastern Overlord",
+      "contents": [
+        { "x": 140, "y": 190, "type": "file" },
+        { "x": 400, "y": 190, "type": "link", "path": "/Applications" }
+      ]
+    }
+  }
+}
