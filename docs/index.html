@@ -775,12 +775,13 @@ function movSheet(o,c){fixU(c);const R=ownRoutes(c),ds=Object.keys(R).sort((a,b)
   const cand=sortOffs(offsIn(c).filter(x=>!x.done&&x!==o));
   sheet(`이동 · ${o.n}`,`<label for="ds">목적지 (아군 성을 거쳐 갈 수 있는 곳)</label><select id="ds">${ds.map(n=>`<option value="${n}">${rtTag(R,n)}</option>`).join('')}</select>
     <label>함께 이동할 장수 (${o.n} 포함 최대 10명)</label><div class="ckl"><label><input type="checkbox" checked disabled>${o.n}</label>${cand.map(x=>`<label><input type="checkbox" class="mvo" value="${x.n}">${x.n} ${x.w}·${x.i}·${x.ls}</label>`).join('')}</div>`+
-    slider('mt','데려갈 병사',c.t,100,0)+slider('mbw','활 (궁병 장비)',c.bw,50,0)+slider('mhs','말 (기병 장비)',c.hs,50,0)+(c.xb?slider('mxb','연노',c.xb,50,0):'')+`<p class="hint" id="mvi"></p>`,'이동',()=>{
+    slider('mt','데려갈 병사',c.t,100,0)+slider('mg','가져갈 금',c.g,10,0)+slider('mf','가져갈 식량',c.f,50,0)+slider('mbw','활 (궁병 장비)',c.bw,50,0)+slider('mhs','말 (기병 장비)',c.hs,50,0)+(c.xb?slider('mxb','연노',c.xb,50,0):'')+`<p class="hint" id="mvi"></p>`,'이동',()=>{
     const d=C($('ds').value),r=R[d.n],t=+$('mt').value,need=r.r?Math.ceil(t/BOAT):0,ck=[...document.querySelectorAll('.mvo:checked')].map(e=>S.offs.find(x=>x.n===e.value));
     if(ck.length>9)return toast('함께 이동은 10명까지');if(need>c.bt)return toast(`강을 건너려면 선박 ${need}척이 필요하다 (보유 ${c.bt}척, 배는 돌아온다)`);
     fixU(d);if(t){d.tr=Math.round((d.tr*d.t+c.tr*t)/(d.t+t));c.t-=t;d.t+=t}
+    const g=Math.min(c.g,+$('mg').value),f=Math.min(c.f,+$('mf').value);c.g-=g;d.g+=g;c.f-=f;d.f+=f;
     [['bw','mbw'],['hs','mhs'],...($('mxb')?[['xb','mxb']]:[])].forEach(([k,id])=>{const q=+$(id).value;c[k]-=q;d[k]+=q});
-    const all=[o,...ck];all.forEach(x=>{x.c=d.n;x.done=true});closeSheet();sel=d.n;actor=null;toast(`${all.map(x=>x.n).join(', ')} → ${d.n} 이동${t?` · 병사 ${fmt(t)}`:''}`);render();save(true)},
+    const all=[o,...ck];all.forEach(x=>{x.c=d.n;x.done=true});closeSheet();sel=d.n;actor=null;toast(`${all.map(x=>x.n).join(', ')} → ${d.n} 이동${t?` · 병사 ${fmt(t)}`:''}${g?` · 금 ${fmt(g)}`:''}${f?` · 식량 ${fmt(f)}`:''}`);render();save(true)},
     ()=>{const bx=[...document.querySelectorAll('.mvo')],n=bx.filter(x=>x.checked).length;bx.forEach(x=>x.disabled=!x.checked&&n>=9);
       const d=$('ds').value,r=R[d],t=+$('mt').value;$('mvi').textContent=`${n+1}명 이동 · ${r.h}칸 거리. `+(r.r?`강을 ${r.r}번 건넌다: 병사 ${fmt(t)}명에 선박 ${Math.ceil(t/BOAT)}척 필요 (보유 ${c.bt}척, 1척에 ${BOAT}명).`:'육로로 간다.')+' 이동한 장수는 이번 달 명령을 마친다.'});
   if(onIn)onIn();$('sh').querySelectorAll('.mvo').forEach(x=>x.addEventListener('change',()=>onIn&&onIn()));
