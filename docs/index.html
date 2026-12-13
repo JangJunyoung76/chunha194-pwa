@@ -1698,7 +1698,7 @@ async function ai(){
     }}
 }
 // ===== 위임 (자동 내정) =====
-const DLGM={bal:['균형 개발','농업·상업을 고르게, 성벽이 약하면 보강'],fa:['농업 중심','개간 위주 (식량·인구 상한↑)'],co:['상업 중심','상업 위주 (금 수입↑)'],lo:['민심 우선','시혜로 민심을 90까지'],df:['방어 강화','성벽 보강 후 훈련']};
+const DLGM={bal:['균형 개발','농업·상업을 고르게, 성벽이 약하면 보강'],fa:['농업 중심','개간 위주 (식량·인구 상한↑)'],co:['상업 중심','상업 위주 (금 수입↑)'],lo:['민심 우선','시혜로 민심을 90까지'],df:['방어 강화','성벽 보강 후 훈련'],wp:['무기 생산','무기·활(삼국은 연노) 제작, 충분하면 개발']};
 function dlgSheet(c){const cur=c.dlg||null;
   const opts=Object.entries(DLGM).map(([k,[n,d]])=>`<label class="dlgo"><input type="radio" name="dlgm" value="${k}" ${cur&&cur.m===k?'checked':''}><b>${n}</b><small>${d}</small></label>`).join('')+
     `<label class="dlgo"><input type="radio" name="dlgm" value="" ${cur?'':'checked'}><b>위임 안 함</b><small>직접 명령만 한다</small></label>`;
@@ -1710,10 +1710,11 @@ function dlgSheet(c){const cur=c.dlg||null;
 function runDelegation(){
   for(const c of citiesOf(S.pl)){if(!c.dlg)continue;const {m,keep}=c.dlg;
     const os=S.offs.filter(o=>o.l===S.pl&&o.c===c.n&&!o.done&&!o.dead).sort((a,b)=>b.p-a.p);if(!os.length)continue;
-    const r={fa:0,co:0,df:0,lo:0,tr:0,g:0,f:0,sg:0,sn:0,it:[]};
+    const r={fa:0,co:0,df:0,lo:0,tr:0,g:0,f:0,sg:0,sn:0,it:[],wp:0,bw:0,xb:0};
     for(const o of os){const gold=n=>c.g-n>=keep;let k=null;
       if((c.lo<55||(m==='lo'&&c.lo<90))&&c.f>=200)k='alm';
       else if(m==='df'&&c.df<100&&gold(60))k='df';
+      else if(m==='wp'&&gold(100)&&(c.wp<c.t*1.2||c.bw<c.t*0.5||(XBC.includes(c.n)&&c.xb<c.t*0.3)))k='mkw';
       else if(m==='bal'&&c.df<40&&gold(60))k='df';
       else if(gold(50)&&(c.fa<999||c.co<999)){
         if(m==='fa')k=c.fa<999?'fa':'co';else if(m==='co')k=c.co<999?'co':'fa';else k=(c.fa<=c.co&&c.fa<999)||c.co>=999?'fa':'co'}
@@ -1724,11 +1725,13 @@ function runDelegation(){
       else if(k==='df'){c.g-=60;r.g+=60;const v=Math.round(o.p/10+rnd(3,7)),b=c.df;c.df=Math.min(100,c.df+v);r.df+=c.df-b}
       else if(k==='alm'){c.f-=200;r.f+=200;const v=Math.round(o.p/25+o.ch/25+rnd(2,5)),b=c.lo;c.lo=Math.min(100,c.lo+v);r.lo+=c.lo-b}
       else if(k==='tra'){const v=Math.round(o.ls/12+rnd(2,6)),b=c.tr;c.tr=Math.min(100,c.tr+v);r.tr+=c.tr-b}
+      else if(k==='mkw'){c.g-=100;r.g+=100;const n=Math.round(200+o.p*2+c.co/5+rnd(0,40));fixU(c);
+        if(c.wp<c.t){c.wp+=n;r.wp+=n}else if(c.bw<c.t*0.4){const b=Math.round(n*0.8);c.bw+=b;r.bw+=b}else if(XBC.includes(c.n)&&c.xb<c.t*0.3){const x=Math.round(n*0.35);c.xb+=x;r.xb+=x}else if(c.bw<c.t*0.5){const b=Math.round(n*0.8);c.bw+=b;r.bw+=b}else{c.wp+=n;r.wp+=n}}
       else if(k==='srch'){r.sn++;const hid=ITEMS.filter(([n])=>S.items[n]&&S.items[n].c===c.n&&!S.items[n].o);
         if(hid.length&&Math.random()<0.25+o.i/400){const it=hid[rnd(0,hid.length-1)];giveItem(it[0],o);r.it.push(`${o.n}→${it[0]}`)}
         else if(Math.random()<0.5+o.i/400){const v=Math.round(rnd(40,120)*(1+o.i/200)+c.co/10);c.g+=v;r.sg+=v}}
       o.done=true}
-    const parts=[['농업',r.fa],['상업',r.co],['성벽',r.df],['민심',r.lo],['훈련',r.tr]].filter(x=>x[1]>0).map(([n,v])=>`${n} +${v}`);
+    const parts=[['무기',r.wp],['활',r.bw],['연노',r.xb],['농업',r.fa],['상업',r.co],['성벽',r.df],['민심',r.lo],['훈련',r.tr]].filter(x=>x[1]>0).map(([n,v])=>`${n} +${v}`);
     if(r.sn)parts.push(`탐색 ${r.sn}명 → ${r.sg?`금 ${fmt(r.sg)} 발견`:'금을 찾지 못함'}`);if(r.it.length)parts.push(`보물 발견! ${r.it.join(', ')}`);
     if(parts.length)S.log.push(`위임 · ${c.n} (${DLGM[m][0]}): ${parts.join(', ')}${r.g?` · 금 ${fmt(r.g)}`:''}${r.f?` · 식량 ${fmt(r.f)}`:''}`)}}
 async function endTurn(){
