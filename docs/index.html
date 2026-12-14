@@ -209,7 +209,7 @@ th{color:var(--mut);font-weight:400;font-size:13px}
 <symbol id="ic-k" viewBox="0 0 10 10"><path d="M2.4 8.8L3.4 5.6Q2.6 4.2 3.8 2.6Q4.6 1.4 6.2 1.2L6.8 .6L7 1.6Q8.6 2.6 8.8 4.2L8 4.8L6.8 4.2Q6.2 5 6.4 6.4L7.2 8.8Z" fill="#f4efe2" stroke="#1a120c" stroke-width=".35" stroke-linejoin="round"/><circle cx="6.4" cy="2.8" r=".35" fill="#1a120c"/><path d="M4 2.4Q3.2 3.6 3.6 5.2" stroke="#1a120c" stroke-width=".35" fill="none"/></symbol>
 <symbol id="ic-r" viewBox="0 0 10 10"><rect x="1.4" y="3.6" width="7.2" height="3" rx=".5" fill="#f4efe2" stroke="#1a120c" stroke-width=".35"/><path d="M1 2.2H9L8.2 3.6H1.8Z" fill="#f4efe2" stroke="#1a120c" stroke-width=".3"/><path d="M.4 5.1H2" stroke="#f4efe2" stroke-width="1.2" stroke-linecap="round"/><circle cx="3" cy="7.6" r="1.1" fill="#f4efe2" stroke="#1a120c" stroke-width=".3"/><circle cx="7" cy="7.6" r="1.1" fill="#f4efe2" stroke="#1a120c" stroke-width=".3"/></symbol>
 <symbol id="ic-q" viewBox="0 0 10 10"><path d="M1.2 8.4H8.8" stroke="#f4efe2" stroke-width=".9" stroke-linecap="round"/><path d="M2.4 8.4L5 4.6L7.6 8.4" fill="none" stroke="#f4efe2" stroke-width=".6"/><path d="M5 4.6L1.6 1.4" stroke="#f4efe2" stroke-width=".7" stroke-linecap="round"/><circle cx="1.6" cy="1.4" r=".9" fill="#f4efe2" stroke="#1a120c" stroke-width=".3"/><path d="M5 4.6L8.4 6.2" stroke="#f4efe2" stroke-width=".5"/><rect x="7.6" y="5.6" width="1.4" height="1.4" fill="#f4efe2"/></symbol>
-</defs><g id="tacb"></g></svg></div><div id="taci"></div></div></div>
+</defs><g id="tacb"></g><g id="tacfx" pointer-events="none"></g></svg></div><div id="taci"></div></div></div>
 <style>
 #arc{position:fixed;inset:0;z-index:12;background:#121214;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #arc.open{display:flex}
@@ -1525,7 +1525,41 @@ function tactical0(P0){return new Promise(res=>{
     const tr=a.side==='A'?P0.from.tr:P0.to.tr,arm=a.side==='A'?P0.armA:P0.armD,tac=!counter&&Math.random()<Math.max(.05,(sa.i-sd.i+30)/220)?1.5:1;
     const dmg=Math.max(10,Math.round(a.tr*.16*(.6+tr/250)*(1+(sa.w-sd.w)/250)*(1+((sa.ls||40)-(sd.ls||40))/220)*m*tdef*arm*tac*(.5+a.mo/200)*(counter?.5:1)*rf()));
     d.tr=Math.max(0,d.tr-dmg);moAdd(d,-Math.round(dmg/Math.max(1,d.tr0)*25));return[dmg,tac>1]}
-  function attack(a,d){lastHit=d;const [dm,tc]=hit(a,d,false);let s=`${day}턴: ${st(a).n}(${TUN[a.t]}) → ${st(d).n}(${TUN[d.t]}) ${fmt(dm)}${tc?' · 계략 적중':''}`;
+  // ===== 공격 애니메이션 (병종별) =====
+  const FX=[];let fxOn=0;const fxP=u=>[u.i*10+5,u.j*10+5];
+  function fxAtk(a,d,dm,wallXY){if(autoMode)return;const [ax,ay]=fxP(a),[bx,by]=wallXY||fxP(d),k={b:'melee',k:'charge',g:'arrow',x:'bolt',q:'stone',r:'ram'}[a.t]||'melee';
+    const dur={melee:700,charge:800,arrow:1000,bolt:800,stone:1150,ram:900}[k],hitAt={melee:.42,charge:.45,arrow:.62,bolt:.42,stone:.72,ram:.5}[k];
+    FX.push({k,t0:performance.now(),dur,hitAt,ax,ay,bx,by,ua:a.id,ud:d&&d.id,dm,seed:Math.random()*1000});if(!fxOn){fxOn=1;requestAnimationFrame(fxTick)}}
+  const ez=t=>t<0?0:t>1?1:t,rs=(s,n)=>{const x=Math.sin(s*12.9898+n*78.233)*43758.5453;return x-Math.floor(x)};
+  function fxTick(now){const L=$('tacfx');if(!L){fxOn=0;return}let s='';const tr={};
+    for(let i=FX.length-1;i>=0;i--){const f=FX[i],p=(now-f.t0)/f.dur;if(p>=1){FX.splice(i,1);continue}
+      const dx=f.bx-f.ax,dy=f.by-f.ay,D=Math.hypot(dx,dy)||1,ux=dx/D,uy=dy/D,hp=(p-f.hitAt)/(1-f.hitAt);
+      // 공격 부대의 몸놀림
+      if(f.k==='melee'||f.k==='charge'||f.k==='ram'){const reach=f.k==='charge'?Math.min(D-6,D*.8):f.k==='ram'?Math.min(D-6,D*.55):Math.min(D-6,D*.5),q=p<f.hitAt?ez(p/f.hitAt)**(f.k==='ram'?2:1.4):1-ez((p-f.hitAt)/(1-f.hitAt))**.8;tr[f.ua]=`translate(${(ux*reach*q).toFixed(2)} ${(uy*reach*q).toFixed(2)})`}
+      else if(p<.25){const r=Math.sin(p/.25*Math.PI)*1.2;tr[f.ua]=`translate(${(-ux*r).toFixed(2)} ${(-uy*r).toFixed(2)})`}
+      if(f.k==='charge'&&p<f.hitAt){for(let n=0;n<5;n++){const q=ez(p/f.hitAt)-n*.12;if(q<0)continue;const reach=Math.min(D-6,D*.8)*q;s+=`<circle cx="${(f.ax+ux*reach-ux*3+rs(f.seed,n)*2-1).toFixed(2)}" cy="${(f.ay+uy*reach+3.5).toFixed(2)}" r="${(1.2+n*.5).toFixed(2)}" fill="#c9b38a" opacity="${(.5-n*.08).toFixed(2)}"/>`}}
+      // 날아가는 것들
+      if(f.k==='arrow')for(let n=0;n<9;n++){const st=n*.045,q=(p-st)/.56;if(q<0||q>1)continue;const ox=(rs(f.seed,n)-.5)*5,oy=(rs(f.seed,n+9)-.5)*5,tx=f.bx+ox,ty=f.by+oy,H=Math.min(18,6+D*.25),x=f.ax+(tx-f.ax)*q,y=f.ay+(ty-f.ay)*q-H*4*q*(1-q),vx=tx-f.ax,vy=ty-f.ay-H*4*(1-2*q),an=Math.atan2(vy,vx)*180/Math.PI;
+        s+=`<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${an.toFixed(1)}) scale(1.6)"><line x1="-3.2" y1="0" x2="1.4" y2="0" stroke="#3a2410" stroke-width=".45"/><path d="M1.4 -.55L2.6 0L1.4 .55Z" fill="#d8dde2"/><path d="M-3.2 0l-.8 -.6M-3.2 0l-.8 .6" stroke="#e8e0c8" stroke-width=".3"/></g>`}
+      if(f.k==='bolt')for(let n=0;n<8;n++){const st=n*.045,q=(p-st)/.22;if(q<0||q>1)continue;const off=(rs(f.seed,n)-.5)*4,px=-uy*off,py=ux*off,x=f.ax+dx*q+px,y=f.ay+dy*q+py,an=Math.atan2(dy,dx)*180/Math.PI;
+        s+=`<line x1="${(x-ux*6).toFixed(2)}" y1="${(y-uy*6).toFixed(2)}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="#ffe8a0" stroke-width=".6" opacity=".7"/><g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${an.toFixed(1)}) scale(1.5)"><line x1="-2" y1="0" x2="1" y2="0" stroke="#2a1a0c" stroke-width=".55"/><path d="M1 -.6L2.2 0L1 .6Z" fill="#c8ced6"/></g>`}
+      if(f.k==='stone'&&p<f.hitAt){const q=ez(p/f.hitAt),H=Math.min(40,14+D*.45),x=f.ax+dx*q,y=f.ay+dy*q-H*4*q*(1-q);
+        s+=`<ellipse cx="${(f.ax+dx*q).toFixed(2)}" cy="${(f.ay+dy*q+3).toFixed(2)}" rx="${(1.4+q).toFixed(2)}" ry=".6" fill="#0005"/><circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2.8" fill="#7a7266" stroke="#3a342c" stroke-width=".45"/><circle cx="${(x-.9).toFixed(2)}" cy="${(y-.9).toFixed(2)}" r=".9" fill="#a59c8e"/>`}
+      // 맞는 순간
+      if(hp>=0){
+        if(f.ud&&hp<.5){const sh=(1-hp*2)*1.3;tr[f.ud]=`translate(${((rs(f.seed,now|0)-.5)*sh).toFixed(2)} ${((rs(f.seed+3,now|0)-.5)*sh).toFixed(2)})`}
+        if(hp<.35)s+=`<rect x="${(f.bx-4.6).toFixed(2)}" y="${(f.by-4.6).toFixed(2)}" width="9.2" height="9.2" rx="1.4" fill="#ff3b30" opacity="${(.55*(1-hp/.35)).toFixed(2)}"/>`;
+        if(f.k==='melee'||f.k==='charge'||f.k==='ram'){const a0=Math.atan2(-dy,-dx);for(let n=0;n<(f.k==='melee'?2:1);n++){const q=ez(hp*2.2-n*.25);if(q<=0||q>=1)continue;const r=6+n*1.8,s0=a0+Math.PI*.35-n*.5,s1=s0-Math.PI*.9*q;
+            s+=`<path d="M${(f.bx+Math.cos(s0)*r).toFixed(2)} ${(f.by+Math.sin(s0)*r).toFixed(2)}A${r} ${r} 0 0 0 ${(f.bx+Math.cos(s1)*r).toFixed(2)} ${(f.by+Math.sin(s1)*r).toFixed(2)}" stroke="#fff" stroke-width="${(1.6*(1-q)+.3).toFixed(2)}" fill="none" stroke-linecap="round" opacity="${(1-q).toFixed(2)}"/>`}
+          if(f.k!=='melee'&&hp<.6)s+=`<circle cx="${f.bx}" cy="${f.by}" r="${(2+hp*12).toFixed(2)}" fill="none" stroke="#ffe27a" stroke-width="${(1-hp/.6).toFixed(2)}" opacity="${(1-hp/.6).toFixed(2)}"/>`}
+        if(f.k==='stone'||f.k==='ram')for(let n=0;n<9;n++){const an=rs(f.seed,n)*Math.PI*2,r=hp*(5+rs(f.seed,n+20)*7);s+=`<circle cx="${(f.bx+Math.cos(an)*r).toFixed(2)}" cy="${(f.by+Math.sin(an)*r*.6-hp*3+hp*hp*5).toFixed(2)}" r="${(f.k==='stone'?1.6:.7)*(1-hp*.6)}" fill="${n%3?'#a8916a':'#6b5a43'}" opacity="${(1-hp).toFixed(2)}"/>`}
+        if(f.k==='stone'&&hp<.7)s+=`<circle cx="${f.bx}" cy="${f.by}" r="${(3+hp*10).toFixed(2)}" fill="#c9b38a" opacity="${(.5*(1-hp/.7)).toFixed(2)}"/>`;
+        if(f.k==='arrow'||f.k==='bolt')for(let n=0;n<8;n++){const q=ez(hp*3-n*.2);if(q<=0||q>=1)continue;const an=rs(f.seed,n+40)*Math.PI*2;s+=`<line x1="${f.bx+Math.cos(an)*1.5}" y1="${f.by+Math.sin(an)*1.5}" x2="${(f.bx+Math.cos(an)*(1.5+q*4.5)).toFixed(2)}" y2="${(f.by+Math.sin(an)*(1.5+q*4.5)).toFixed(2)}" stroke="#ffd76a" stroke-width=".6" opacity="${(1-q).toFixed(2)}"/>`}
+        if(f.dm)s+=`<text x="${f.bx}" y="${(f.by-3-hp*7).toFixed(2)}" text-anchor="middle" style="font:900 4.6px Noto Sans KR,sans-serif;fill:#ff6b5a;paint-order:stroke;stroke:#000;stroke-width:.9px" opacity="${(hp<.75?1:1-(hp-.75)/.25).toFixed(2)}">-${fmt(f.dm)}</text>`}}
+    L.innerHTML=s;
+    $('tacb').querySelectorAll('g[data-u]').forEach(g=>{const t=tr[g.dataset.u];if(t)g.setAttribute('transform',t);else if(g.hasAttribute('transform'))g.removeAttribute('transform')});
+    if(FX.length)requestAnimationFrame(fxTick);else fxOn=0}
+  function attack(a,d){lastHit=d;const [dm,tc]=hit(a,d,false);fxAtk(a,d,dm);let s=`${day}턴: ${st(a).n}(${TUN[a.t]}) → ${st(d).n}(${TUN[d.t]}) ${fmt(dm)}${tc?' · 계략 적중':''}`;
     if(d.tr>0&&cheb(a.i,a.j,d.i,d.j)<=rng(d)){const [cm]=hit(d,a,true);s+=` / 반격 ${fmt(cm)}`}
     log.push(s);if(d.tr<=0)wiped(d,a.side);if(a.tr<=0)wiped(a,d.side);routs()}
   function wiped(u,ks){if(u.boat){lostB[u.side]+=u.boat;log.push(`${st(u).n} 부대의 선박 ${u.boat}척이 침몰했다`);u.boat=0}log.push(`${st(u).n} 부대 전멸! ${u.side==='A'?'공격':'수비'}군 사기 -10, ${ks==='A'?'공격':'수비'}군 사기 +5`);alive(u.side).forEach(x=>moAdd(x,-10));alive(ks).forEach(x=>moAdd(x,5))}
@@ -1535,7 +1569,7 @@ function tactical0(P0){return new Promise(res=>{
     else if(!w&&u.boat){pool[u.side]+=u.boat;u.boat=0}}}
   const alive=s=>U.filter(u=>u.tr>0&&u.side===s);
   const canWall=u=>u.side==='A'&&!breached()&&u.t!=='g'&&u.t!=='x'&&F.castle.some(([i,j])=>cheb(u.i,u.j,i,j)<=(u.t==='q'?3:1));
-  function wallHit(u){const dm=Math.max(1,Math.round((u.t==='r'?Math.ceil(u.tr/100)*25:u.t==='q'?Math.ceil(u.tr/100)*15:u.tr/150)*(.5+u.mo/200)*rf()));wall=Math.max(0,wall-dm);
+  function wallHit(u){const dm=Math.max(1,Math.round((u.t==='r'?Math.ceil(u.tr/100)*25:u.t==='q'?Math.ceil(u.tr/100)*15:u.tr/150)*(.5+u.mo/200)*rf()));wall=Math.max(0,wall-dm);{let bc=null,bd=1e9;for(let jj=0;jj<TH;jj++)for(let ii=0;ii<TW;ii++)if(G[jj][ii]==='c'){const dd=Math.abs(ii-u.i)+Math.abs(jj-u.j);if(dd<bd){bd=dd;bc=[ii*10+5,jj*10+5]}}if(bc)fxAtk(u,null,dm,bc)}
     log.push(`${day}턴: ${st(u).n}(${TUN[u.t]})가 성벽을 쳐 내구 -${fmt(dm)} (남은 ${fmt(wall)}/${fmt(wallMax)})`);
     if(wall<=0){log.push('성벽이 무너졌다! 수비군 사기 -10, 공격군 사기 +5');alive('D').forEach(x=>moAdd(x,-10));alive('A').forEach(x=>moAdd(x,5));routs()}}
   let foodA=P0.food||0;const useA=()=>Math.ceil(alive('A').reduce((t,u)=>t+u.tr,0)/200),payA=()=>Math.ceil(alive('A').reduce((t,u)=>t+u.tr,0)/2000),useD=()=>Math.ceil(alive('D').reduce((t,u)=>t+u.tr,0)/200);
