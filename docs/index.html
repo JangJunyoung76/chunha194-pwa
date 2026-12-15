@@ -266,6 +266,7 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;oversc
 input,textarea,select{-webkit-user-select:text;user-select:text}
 button{touch-action:manipulation}
 .dlgl{display:grid;gap:6px;margin:8px 0 12px}
+.asrl{max-height:46dvh;overflow:auto;border-top:1px solid #3a3222}.asrl p{margin:0;padding:6px 2px;border-bottom:1px solid #2a2418;font-size:14px}.asrl p small{color:#9a8c70}.asrl p.good{color:var(--gold2)}.asrl p.dim{color:#8a8070}
 .dlgo{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#1b1c1f;border:1px solid #3a3222;cursor:pointer}
 .dlgo input{grid-row:1/3;accent-color:var(--gold)}.dlgo b{color:var(--ink)}.dlgo small{color:var(--mut);font-size:12px}
 .dlgo:has(input:checked){border-color:var(--gold);background:#2e281f}
@@ -695,8 +696,8 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 $('zi').onclick=()=>zoomAt(1/1.3);$('zo').onclick=()=>zoomAt(1.3);$('zh').onclick=()=>{if(sel)centerOn(sel)};
 
 /* ---------- 패널 ---------- */
-const CATS=[['move','이동',['mov','trn']],['mil','군사',['atk','con','tra','ship','xbw','siege']],['hr','인사',['srch','rew','#itm']],['dip','외교',['dip']],['info','정보',['#city','#ov','#ros','#tre']],['dev','내정',['fa','co','df','alm','dist','#tax','#dlg']],['plot','계략',['spy','hire']],['mkt','상인',['#mkt']]];
-const XB_={'#dlg':['위임','자동 내정'],'#itm':['보물 관리','장수 간 보물'],'#city':['도시 정보','이 성 현황'],'#ov':['세력 현황','각국 판도'],'#ros':['장수 목록','능력 정렬'],'#tre':['보물 목록','천하 보물'],'#tax':['세율 조정','세수·민심'],'#mkt':['상인과 거래','쌀·무기·금']};
+const CATS=[['move','이동',['mov','trn']],['mil','군사',['atk','con','tra','ship','xbw','siege']],['hr','인사',['srch','#asr','rew','#itm']],['dip','외교',['dip']],['info','정보',['#city','#ov','#ros','#tre']],['dev','내정',['fa','co','df','alm','dist','#tax','#dlg']],['plot','계략',['spy','hire']],['mkt','상인',['#mkt']]];
+const XB_={'#dlg':['위임','자동 내정'],'#asr':['전원 탐색','남은 장수'],'#itm':['보물 관리','장수 간 보물'],'#city':['도시 정보','이 성 현황'],'#ov':['세력 현황','각국 판도'],'#ros':['장수 목록','능력 정렬'],'#tre':['보물 목록','천하 보물'],'#tax':['세율 조정','세수·민심'],'#mkt':['상인과 거래','쌀·무기·금']};
 let cat=null,showSt=false;
 const CMDS=[['fa','개간','금 50'],['co','상업','금 50'],['df','성벽','금 60'],['con','징병','금'],['tra','훈련','무료'],['alm','시혜','식량 200'],['dist','배포','식량·금→민심'],['srch','탐색','인재·자금'],['mov','이동','장수·병력'],['trn','수송','물자·병력'],['atk','출진','공격'],['dip','외교','타 세력'],['rew','포상','최대 10명'],['hire','등용','타국 장수'],['spy','첩보','6개월 정보'],['ship','조선','금 60·선박'],['xbw','연노 제작','삼국 전용'],['siege','공성병기','충차·투석기']];
 const seen=l=>!l||l===S.pl||!!(S.spy&&S.spy[l]>0)||!!(S.rel&&S.rel[l]&&S.rel[l].ally);
@@ -712,7 +713,7 @@ function ask(title,body,btns){return new Promise(res=>{
   $('sh').classList.add('open');onIn=null;
   $('sh').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const v={};$('sh').querySelectorAll('select,input').forEach(e=>{v[e.id]=e.value});closeSheet();res({id:b.dataset.r,v})});
 })}
-function cityStats(c){return [...(c.dlg&&c.o===S.pl?[['위임',`<span style="color:var(--gold2)">${DLGM[c.dlg.m][0]}${c.dlg.m==='wp'&&c.dlg.w?` <small>(${c.dlg.w.map(k=>DLGW[k][0]).join('·')})</small>`:''}${c.dlg.sr?` <small>· 자동 탐색 ${c.dlg.sr}명</small>`:''}</span>`]]:[]),['인구',`${fpop(c.pop)} <small style="color:${popRate(c)>=0?'var(--ok)':'#e07a6a'}">${fpct(popRate(c))}/월</small>`],['세율',c.tax+'%'],['월 세수',fmt(taxOf(c))],['금',fmt(c.g)],['식량',fmt(c.f)],['병력',fmt(c.t)],['활',fmt(c.bw)],['말',fmt(c.hs)],...(c.rm||c.ct||c.o===S.pl?[['공성병기',`<span class="mpv">충차 ${c.rm||0} · 투석 ${c.ct||0}</span>`]]:[]),...(c.xb||XBC.includes(c.n)?[['연노',fmt(c.xb)]]:[]),['선박',`${c.bt}척`],['무기',fmt(c.wp)],['훈련',c.tr],['농업',c.fa],['상업',c.co],['성벽',c.df],['민심',c.lo]]}
+function cityStats(c){return [...(c.dlg&&c.o===S.pl?[['위임',`<span style="color:var(--gold2)">${DLGM[c.dlg.m][0]}${c.dlg.m==='wp'&&c.dlg.w?` <small>(${c.dlg.w.map(k=>DLGW[k][0]).join('·')})</small>`:''}</span>`]]:[]),['인구',`${fpop(c.pop)} <small style="color:${popRate(c)>=0?'var(--ok)':'#e07a6a'}">${fpct(popRate(c))}/월</small>`],['세율',c.tax+'%'],['월 세수',fmt(taxOf(c))],['금',fmt(c.g)],['식량',fmt(c.f)],['병력',fmt(c.t)],['활',fmt(c.bw)],['말',fmt(c.hs)],...(c.rm||c.ct||c.o===S.pl?[['공성병기',`<span class="mpv">충차 ${c.rm||0} · 투석 ${c.ct||0}</span>`]]:[]),...(c.xb||XBC.includes(c.n)?[['연노',fmt(c.xb)]]:[]),['선박',`${c.bt}척`],['무기',fmt(c.wp)],['훈련',c.tr],['농업',c.fa],['상업',c.co],['성벽',c.df],['민심',c.lo]]}
 function cityInfo(c){const os=sortOffs(offsIn(c)),rl=S.lords[c.o];
   return `<p class="hint" style="margin-top:0">군주 ${lname(c.o)} · 장수 ${os.length}명${ANC[c.n]?` · 내력: ${ANC[c.n]}`:''}</p><div class="st">${cityStats(c).map(([k,v])=>`<div><small>${k}</small><b>${typeof v==='number'?fmt(v):v}</b></div>`).join('')}</div>
   <div class="ros" style="margin-top:10px">${os.map(o=>`<div class="pick">${face(o,44)}<span><b>${o.n}${rl&&rl.ruler===o.n?' (군주)':''}</b><small>무${o.w} 지${o.i} 정${o.p} 매${o.ch} 통${o.ls} 충${rl&&rl.ruler===o.n?'-':o.loy}${o.done?' · 명령 완료':''}</small></span></div>`).join('')}</div>`}
@@ -756,7 +757,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.o){const n=b.dataset.o,c=C(sel),o=S.offs.find(x=>x.n===n);infoN=infoN===n?null:n;if(c&&c.o===S.pl)actor=infoN&&o&&!o.done?n:null;panel();return}
   if(b.dataset.cat!=null){if(b.dataset.cat==='mkt')return market(C(sel));cat=b.dataset.cat||null;panel();return}
   if(b.dataset.x){const x=b.dataset.x,c=C(sel);
-    if(x==='dlg')return dlgSheet(c);if(x==='tax')return taxSheet(c);if(x==='mkt')return market(c);if(x==='itm')return itemSheet(c);if(x==='ros')return roster();if(x==='tre')return treasures();
+    if(x==='dlg')return dlgSheet(c);if(x==='asr')return allSearchSheet(c);if(x==='tax')return taxSheet(c);if(x==='mkt')return market(c);if(x==='itm')return itemSheet(c);if(x==='ros')return roster();if(x==='tre')return treasures();
     if(x==='ov')return sheet('세력 현황',overview());if(x==='rest')return $('bEnd').click();
     if(x==='city')return sheet(`도시 정보 · ${c.n}`,cityInfo(c));}
   if(b.dataset.tax)return taxSheet(C(sel));
@@ -908,6 +909,26 @@ function pickOfficer(k){const c=C(sel),os=offsIn(c).filter(o=>!o.done);if(!os.le
   const key=CMDST[k]||'w',nm=(CMDS.find(x=>x[0]===k)||[])[1]||'명령',list=[...os].sort((a,b)=>(b[key]||0)-(a[key]||0));
   sheet(`${nm} · 수행할 장수`,`<p class="hint">이 명령에는 ${IK[key]||'무력'}이(가) 중요하다. 높은 순으로 보여 준다.</p><div class="ros">${list.map(o=>`<div class="pick" data-pk="${o.n}" role="button" tabindex="0">${face(o,52)}<span><b>${o.n}</b><small>무${o.w} 지${o.i} 정${o.p} 매${o.ch} 통${o.ls}</small></span></div>`).join('')}</div>`);
   $('sh').querySelectorAll('[data-pk]').forEach(d=>{const go=()=>{actor=d.dataset.pk;closeSheet();cmd(k)};d.onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()}})}
+// 탐색 한 번: 보물 → 재야 장수 → 숨은 자금
+function searchOne(o,c){const hid=ITEMS.filter(([n])=>S.items[n]&&S.items[n].c===c.n&&!S.items[n].o);
+  if(hid.length&&Math.random()<0.25+o.i/400){const it=hid[rnd(0,hid.length-1)];giveItem(it[0],o);return {t:'it',name:it[0],msg:`보물 발견! ${o.n}이(가) ${it[0]}을(를) 얻었다 (${ibon(it[2])})`}}
+  const fr=free(c.n);
+  if(fr.length){const f=fr[rnd(0,fr.length-1)];
+    if(Math.random()<0.2+o.i/400+o.ch/250){joinL(f,S.pl,o);return {t:'hire',name:f.n,msg:`${j(f.n,'을','를')} 찾아내어 등용했다!`}}
+    return {t:'rej',name:f.n,msg:`${j(f.n,'을','를')} 찾았으나 거절당했다`}}
+  if(Math.random()<0.4){const v=rnd(30,120);c.g+=v;return {t:'gold',v,msg:`숨은 자금 금 ${v} 발견`}}
+  return {t:'none',msg:'아무것도 찾지 못했다'}}
+// 남은 장수 전원 탐색
+function allSearchSheet(c){const left=x=>offsIn(x).filter(o=>!o.done),n1=left(c).length,cs=citiesOf(S.pl),nA=cs.reduce((t,x)=>t+left(x).length,0);
+  if(!nA)return toast('이번 달 명령할 수 있는 장수가 없다');
+  sheet('전원 탐색',`<p class="hint" style="margin-top:0">이번 달 아직 명령하지 않은 장수를 모두 탐색에 보낸다. 장수마다 숨은 보물, 재야 장수(등용 시도), 숨은 자금을 찾는다. 지력·매력이 높을수록 잘 찾는다. 탐색한 장수는 이번 달 다른 명령을 할 수 없다.</p>
+    <div class="dlgl"><label class="dlgo"><input type="radio" name="asr" value="c" ${n1?'checked':'disabled'}><b>${c.n}만</b><small>남은 장수 ${n1}명</small></label><label class="dlgo"><input type="radio" name="asr" value="a" ${n1?'':'checked'}><b>모든 아군 성</b><small>${cs.length}개 성 · 남은 장수 ${nA}명</small></label></div>`,'탐색 시작',()=>{
+    const all=(document.querySelector('input[name=asr]:checked')||{}).value==='a',R=[],tot={it:[],hire:[],rej:[],gold:0,none:0};
+    for(const x of all?cs:[c])for(const o of left(x)){const r=searchOne(o,x);o.done=true;R.push([x.n,o.n,r]);if(r.t==='gold')tot.gold+=r.v;else if(r.t==='none')tot.none++;else tot[r.t].push(r.name)}
+    closeSheet();const sm=[tot.it.length?`보물 ${tot.it.length}개`:'',tot.hire.length?`등용 ${tot.hire.length}명`:'',tot.gold?`금 ${fmt(tot.gold)}`:''].filter(Boolean).join(' · ')||'성과 없음';
+    S.log.push(`전원 탐색 (${R.length}명): ${sm}${tot.it.length?` — 보물 ${tot.it.join(', ')}`:''}${tot.hire.length?` — 등용 ${tot.hire.join(', ')}`:''}`);
+    render();save(true);
+    sheet(`전원 탐색 결과 · ${R.length}명`,`<p style="margin-top:0"><b>${sm}</b>${tot.rej.length?` <small>(거절 ${tot.rej.length}명)</small>`:''}</p><div class="asrl">${R.map(([cn,on,r])=>`<p class="${r.t==='it'||r.t==='hire'?'good':r.t==='none'?'dim':''}"><b>${on}</b>${all?` <small>${cn}</small>`:''} — ${r.msg.replace(/^보물 발견! [^ ]+ /,'보물 발견! ')}</p>`).join('')}</div>`,'확인',()=>closeSheet())})}
 function cmd(k){
   if(!actor)return pickOfficer(k);
   const c=C(sel),o=S.offs.find(x=>x.n===actor);if(!o||o.done){actor=null;return pickOfficer(k)}
@@ -923,14 +944,7 @@ function cmd(k){
       const f=+$('dsf').value,g=+$('dsg').value,v=gain(f,g);if(!f&&!g)return toast('나눠 줄 것을 정하라');if(v<1)return toast('양이 너무 적다');
       c.f-=f;c.g-=g;c.lo=Math.min(100,c.lo+v);if(Math.random()<.5)c.pop=Math.round(c.pop*1.002);closeSheet();done(`${o.n}: 식량 ${fmt(f)}·금 ${fmt(g)} 배포 → 민심 +${v} (${c.lo})`)},
       ()=>{const f=+$('dsf').value,g=+$('dsg').value,v=gain(f,g);$('dsi').innerHTML=`예상 민심 <b>+${v}</b> → ${c.lo+v} · 식량 400당 약 1, 금 80당 약 1 (장수 매력·정치가 높을수록 효과가 크다${c.lo>=80?', 민심 80 이상이라 효과 절반':''}) · 한 번에 최대 +25`});}
-  else if(k==='srch'){const hid=ITEMS.filter(([n])=>S.items[n].c===c.n&&!S.items[n].o);
-    if(hid.length&&Math.random()<0.25+o.i/400){const it=hid[rnd(0,hid.length-1)];giveItem(it[0],o);done(`보물 발견! ${o.n}이(가) ${it[0]}을(를) 얻었다 (${ibon(it[2])})`);return}
-    const fr=free(c.n);
-    if(fr.length){const f=fr[rnd(0,fr.length-1)];
-      if(Math.random()<0.2+o.i/400+o.ch/250){joinL(f,S.pl,o);done(`${j(f.n,'을','를')} 찾아내어 등용했다!`)}
-      else done(`${j(f.n,'을','를')} 찾았으나 거절당했다`)}
-    else if(Math.random()<0.4){const v=rnd(30,120);c.g+=v;done(`숨은 자금 금 ${v} 발견`)}
-    else done('아무것도 찾지 못했다')}
+  else if(k==='srch')done(searchOne(o,c).msg)
   else if(k==='con'){const mx=Math.min(Math.floor(c.g/10)*100,5000,Math.floor(c.pop*0.08/100)*100);if(mx<100)return toast(c.g<10?'금이 부족하다':'징병할 인구가 부족하다');
     sheet(`징병 · ${c.n}`,slider('am','병사 (100명당 금 10)',mx,100,Math.min(1000,mx))+`<p class="hint" id="ci"></p>`,'징병',()=>{const a=+$('am').value;if(!a)return;
       fixU(c);c.g-=a/10;c.tr=Math.round(c.tr*c.t/(c.t+a));c.t+=a;c.pop-=a;c.lo=Math.max(0,c.lo-Math.round(a/250));closeSheet();done(`${o.n}: ${fmt(a)}명 징병`)},
@@ -1740,25 +1754,22 @@ const DLGW={wp:['무기',1.2,1,()=>true],bw:['활',0.5,0.8,()=>true],xb:['연노
 function dlgSheet(c){const cur=c.dlg||null;
   const opts=Object.entries(DLGM).map(([k,[n,d]])=>`<label class="dlgo"><input type="radio" name="dlgm" value="${k}" ${cur&&cur.m===k?'checked':''}><b>${n}</b><small>${d}</small></label>`).join('')+
     `<label class="dlgo"><input type="radio" name="dlgm" value="" ${cur?'':'checked'}><b>위임 안 함</b><small>직접 명령만 한다</small></label>`;
-  sheet(`위임 · ${c.n}`,`<p class="hint" style="margin-top:0">턴을 끝낼 때, 이 성에서 이번 달 명령하지 않은 장수들이 방침에 따라 알아서 내정을 한다. 직접 명령한 장수는 건드리지 않는다. 금이 최소 보유액 아래면 탐색으로 금을 찾아온다. <b>자동 탐색</b>을 켜면 매달 지력이 높은 장수가 먼저 탐색을 나가 보물·재야 장수·숨은 자금을 찾는다.</p>
+  sheet(`위임 · ${c.n}`,`<p class="hint" style="margin-top:0">턴을 끝낼 때, 이 성에서 이번 달 명령하지 않은 장수들이 방침에 따라 알아서 내정을 한다. 직접 명령한 장수는 건드리지 않는다. 금이 최소 보유액 아래면 탐색으로 금을 찾아온다.</p>
     <div class="dlgl">${opts}</div>
     <div id="dlgw" class="dlgw" ${cur&&cur.m==='wp'?'':'hidden'}><div class="lab">생산할 종류 (무기 생산)</div><div class="ckl">${Object.entries(DLGW).map(([k,[n,,,ok]])=>{const can=ok(c),on=cur&&cur.w?cur.w.includes(k):(k==='wp'||k==='bw');return `<label class="${can?'':'dis'}"><input type="checkbox" name="dlgwk" value="${k}" ${on&&can?'checked':''} ${can?'':'disabled'}>${n}${can?'':k==='xb'?' (삼국 성만)':' (북방 성만)'}</label>`}).join('')}</div></div>
-    ${slider('dls','자동 탐색 — 매달 탐색 보낼 장수 수 (0이면 끔)',3,1,cur?cur.sr||0:0)}
     ${slider('dlk','최소 보유 금 (이만큼은 남긴다)',3000,50,cur?cur.keep:300)}
     <div class="ckl"><label><input type="checkbox" id="dla">모든 아군 성에 같은 방침 적용</label></div>`,'적용',()=>{
-    const m=(document.querySelector('input[name=dlgm]:checked')||{}).value||'',keep=+$('dlk').value,sr=+$('dls').value,all=$('dla').checked,w=[...document.querySelectorAll('input[name=dlgwk]:checked')].map(x=>x.value);
+    const m=(document.querySelector('input[name=dlgm]:checked')||{}).value||'',keep=+$('dlk').value,all=$('dla').checked,w=[...document.querySelectorAll('input[name=dlgwk]:checked')].map(x=>x.value);
     if(m==='wp'&&!w.length)return toast('생산할 종류를 하나 이상 고르라');
-    (all?citiesOf(S.pl):[c]).forEach(x=>x.dlg=m?{m,keep,sr,...(m==='wp'?{w}:{})}:null);closeSheet();toast(m?`${all?'모든 성':c.n} 위임: ${DLGM[m][0]}${sr?` · 자동 탐색 ${sr}명`:''}`:`${all?'모든 성':c.n} 위임 해제`);render();save(true)},()=>{const m=(document.querySelector('input[name=dlgm]:checked')||{}).value;$('dlgw').hidden=m!=='wp'})}
+    (all?citiesOf(S.pl):[c]).forEach(x=>x.dlg=m?{m,keep,...(m==='wp'?{w}:{})}:null);closeSheet();toast(m?`${all?'모든 성':c.n} 위임: ${DLGM[m][0]}`:`${all?'모든 성':c.n} 위임 해제`);render();save(true)},()=>{const m=(document.querySelector('input[name=dlgm]:checked')||{}).value;$('dlgw').hidden=m!=='wp'})}
 function wpNeed(c){const w=(c.dlg&&c.dlg.w)||['wp','bw'];let best=null,br=1;fixU(c);
   for(const k of w){const d=DLGW[k];if(!d||!d[3](c))continue;const ratio=(c[k]||0)/Math.max(1,c.t*d[1]);if(ratio<br){br=ratio;best=k}}return best}
 function runDelegation(){
   for(const c of citiesOf(S.pl)){if(!c.dlg)continue;const {m,keep}=c.dlg;
     const os=S.offs.filter(o=>o.l===S.pl&&o.c===c.n&&!o.done&&!o.dead).sort((a,b)=>b.p-a.p);if(!os.length)continue;
     const r={fa:0,co:0,df:0,lo:0,tr:0,g:0,f:0,sg:0,sn:0,it:[],hi:[],rj:[],wp:0,bw:0,xb:0,hs:0};
-    const srs=new Set([...os].sort((a,b)=>b.i-a.i).slice(0,c.dlg.sr||0));  // 자동 탐색: 지력 높은 순
     for(const o of os){const gold=n=>c.g-n>=keep;let k=null;
-      if(srs.has(o))k='srch';
-      else if((c.lo<55||(m==='lo'&&c.lo<90))&&c.f>=200)k='alm';
+      if((c.lo<55||(m==='lo'&&c.lo<90))&&c.f>=200)k='alm';
       else if(m==='df'&&c.df<100&&gold(60))k='df';
       else if(m==='wp'&&gold(100)&&wpNeed(c))k='mkw';
       else if(m==='bal'&&c.df<40&&gold(60))k='df';
