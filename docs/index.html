@@ -712,7 +712,7 @@ function ask(title,body,btns){return new Promise(res=>{
   $('sh').classList.add('open');onIn=null;
   $('sh').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const v={};$('sh').querySelectorAll('select,input').forEach(e=>{v[e.id]=e.value});closeSheet();res({id:b.dataset.r,v})});
 })}
-function cityStats(c){return [...(c.dlg&&c.o===S.pl?[['위임',`<span style="color:var(--gold2)">${DLGM[c.dlg.m][0]}${c.dlg.m==='wp'&&c.dlg.w?` <small>(${c.dlg.w.map(k=>DLGW[k][0]).join('·')})</small>`:''}</span>`]]:[]),['인구',`${fpop(c.pop)} <small style="color:${popRate(c)>=0?'var(--ok)':'#e07a6a'}">${fpct(popRate(c))}/월</small>`],['세율',c.tax+'%'],['월 세수',fmt(taxOf(c))],['금',fmt(c.g)],['식량',fmt(c.f)],['병력',fmt(c.t)],['활',fmt(c.bw)],['말',fmt(c.hs)],...(c.rm||c.ct||c.o===S.pl?[['공성병기',`<span class="mpv">충차 ${c.rm||0} · 투석 ${c.ct||0}</span>`]]:[]),...(c.xb||XBC.includes(c.n)?[['연노',fmt(c.xb)]]:[]),['선박',`${c.bt}척`],['무기',fmt(c.wp)],['훈련',c.tr],['농업',c.fa],['상업',c.co],['성벽',c.df],['민심',c.lo]]}
+function cityStats(c){return [...(c.dlg&&c.o===S.pl?[['위임',`<span style="color:var(--gold2)">${DLGM[c.dlg.m][0]}${c.dlg.m==='wp'&&c.dlg.w?` <small>(${c.dlg.w.map(k=>DLGW[k][0]).join('·')})</small>`:''}${c.dlg.sr?` <small>· 자동 탐색 ${c.dlg.sr}명</small>`:''}</span>`]]:[]),['인구',`${fpop(c.pop)} <small style="color:${popRate(c)>=0?'var(--ok)':'#e07a6a'}">${fpct(popRate(c))}/월</small>`],['세율',c.tax+'%'],['월 세수',fmt(taxOf(c))],['금',fmt(c.g)],['식량',fmt(c.f)],['병력',fmt(c.t)],['활',fmt(c.bw)],['말',fmt(c.hs)],...(c.rm||c.ct||c.o===S.pl?[['공성병기',`<span class="mpv">충차 ${c.rm||0} · 투석 ${c.ct||0}</span>`]]:[]),...(c.xb||XBC.includes(c.n)?[['연노',fmt(c.xb)]]:[]),['선박',`${c.bt}척`],['무기',fmt(c.wp)],['훈련',c.tr],['농업',c.fa],['상업',c.co],['성벽',c.df],['민심',c.lo]]}
 function cityInfo(c){const os=sortOffs(offsIn(c)),rl=S.lords[c.o];
   return `<p class="hint" style="margin-top:0">군주 ${lname(c.o)} · 장수 ${os.length}명${ANC[c.n]?` · 내력: ${ANC[c.n]}`:''}</p><div class="st">${cityStats(c).map(([k,v])=>`<div><small>${k}</small><b>${typeof v==='number'?fmt(v):v}</b></div>`).join('')}</div>
   <div class="ros" style="margin-top:10px">${os.map(o=>`<div class="pick">${face(o,44)}<span><b>${o.n}${rl&&rl.ruler===o.n?' (군주)':''}</b><small>무${o.w} 지${o.i} 정${o.p} 매${o.ch} 통${o.ls} 충${rl&&rl.ruler===o.n?'-':o.loy}${o.done?' · 명령 완료':''}</small></span></div>`).join('')}</div>`}
@@ -1740,22 +1740,25 @@ const DLGW={wp:['무기',1.2,1,()=>true],bw:['활',0.5,0.8,()=>true],xb:['연노
 function dlgSheet(c){const cur=c.dlg||null;
   const opts=Object.entries(DLGM).map(([k,[n,d]])=>`<label class="dlgo"><input type="radio" name="dlgm" value="${k}" ${cur&&cur.m===k?'checked':''}><b>${n}</b><small>${d}</small></label>`).join('')+
     `<label class="dlgo"><input type="radio" name="dlgm" value="" ${cur?'':'checked'}><b>위임 안 함</b><small>직접 명령만 한다</small></label>`;
-  sheet(`위임 · ${c.n}`,`<p class="hint" style="margin-top:0">턴을 끝낼 때, 이 성에서 이번 달 명령하지 않은 장수들이 방침에 따라 알아서 내정을 한다. 직접 명령한 장수는 건드리지 않는다. 금이 최소 보유액 아래면 탐색으로 금을 찾아온다.</p>
+  sheet(`위임 · ${c.n}`,`<p class="hint" style="margin-top:0">턴을 끝낼 때, 이 성에서 이번 달 명령하지 않은 장수들이 방침에 따라 알아서 내정을 한다. 직접 명령한 장수는 건드리지 않는다. 금이 최소 보유액 아래면 탐색으로 금을 찾아온다. <b>자동 탐색</b>을 켜면 매달 지력이 높은 장수가 먼저 탐색을 나가 보물·재야 장수·숨은 자금을 찾는다.</p>
     <div class="dlgl">${opts}</div>
     <div id="dlgw" class="dlgw" ${cur&&cur.m==='wp'?'':'hidden'}><div class="lab">생산할 종류 (무기 생산)</div><div class="ckl">${Object.entries(DLGW).map(([k,[n,,,ok]])=>{const can=ok(c),on=cur&&cur.w?cur.w.includes(k):(k==='wp'||k==='bw');return `<label class="${can?'':'dis'}"><input type="checkbox" name="dlgwk" value="${k}" ${on&&can?'checked':''} ${can?'':'disabled'}>${n}${can?'':k==='xb'?' (삼국 성만)':' (북방 성만)'}</label>`}).join('')}</div></div>
+    ${slider('dls','자동 탐색 — 매달 탐색 보낼 장수 수 (0이면 끔)',3,1,cur?cur.sr||0:0)}
     ${slider('dlk','최소 보유 금 (이만큼은 남긴다)',3000,50,cur?cur.keep:300)}
     <div class="ckl"><label><input type="checkbox" id="dla">모든 아군 성에 같은 방침 적용</label></div>`,'적용',()=>{
-    const m=(document.querySelector('input[name=dlgm]:checked')||{}).value||'',keep=+$('dlk').value,all=$('dla').checked,w=[...document.querySelectorAll('input[name=dlgwk]:checked')].map(x=>x.value);
+    const m=(document.querySelector('input[name=dlgm]:checked')||{}).value||'',keep=+$('dlk').value,sr=+$('dls').value,all=$('dla').checked,w=[...document.querySelectorAll('input[name=dlgwk]:checked')].map(x=>x.value);
     if(m==='wp'&&!w.length)return toast('생산할 종류를 하나 이상 고르라');
-    (all?citiesOf(S.pl):[c]).forEach(x=>x.dlg=m?{m,keep,...(m==='wp'?{w}:{})}:null);closeSheet();toast(m?`${all?'모든 성':c.n} 위임: ${DLGM[m][0]}`:`${all?'모든 성':c.n} 위임 해제`);render();save(true)},()=>{const m=(document.querySelector('input[name=dlgm]:checked')||{}).value;$('dlgw').hidden=m!=='wp'})}
+    (all?citiesOf(S.pl):[c]).forEach(x=>x.dlg=m?{m,keep,sr,...(m==='wp'?{w}:{})}:null);closeSheet();toast(m?`${all?'모든 성':c.n} 위임: ${DLGM[m][0]}${sr?` · 자동 탐색 ${sr}명`:''}`:`${all?'모든 성':c.n} 위임 해제`);render();save(true)},()=>{const m=(document.querySelector('input[name=dlgm]:checked')||{}).value;$('dlgw').hidden=m!=='wp'})}
 function wpNeed(c){const w=(c.dlg&&c.dlg.w)||['wp','bw'];let best=null,br=1;fixU(c);
   for(const k of w){const d=DLGW[k];if(!d||!d[3](c))continue;const ratio=(c[k]||0)/Math.max(1,c.t*d[1]);if(ratio<br){br=ratio;best=k}}return best}
 function runDelegation(){
   for(const c of citiesOf(S.pl)){if(!c.dlg)continue;const {m,keep}=c.dlg;
     const os=S.offs.filter(o=>o.l===S.pl&&o.c===c.n&&!o.done&&!o.dead).sort((a,b)=>b.p-a.p);if(!os.length)continue;
-    const r={fa:0,co:0,df:0,lo:0,tr:0,g:0,f:0,sg:0,sn:0,it:[],wp:0,bw:0,xb:0,hs:0};
+    const r={fa:0,co:0,df:0,lo:0,tr:0,g:0,f:0,sg:0,sn:0,it:[],hi:[],rj:[],wp:0,bw:0,xb:0,hs:0};
+    const srs=new Set([...os].sort((a,b)=>b.i-a.i).slice(0,c.dlg.sr||0));  // 자동 탐색: 지력 높은 순
     for(const o of os){const gold=n=>c.g-n>=keep;let k=null;
-      if((c.lo<55||(m==='lo'&&c.lo<90))&&c.f>=200)k='alm';
+      if(srs.has(o))k='srch';
+      else if((c.lo<55||(m==='lo'&&c.lo<90))&&c.f>=200)k='alm';
       else if(m==='df'&&c.df<100&&gold(60))k='df';
       else if(m==='wp'&&gold(100)&&wpNeed(c))k='mkw';
       else if(m==='bal'&&c.df<40&&gold(60))k='df';
@@ -1771,10 +1774,12 @@ function runDelegation(){
       else if(k==='mkw'){const t=wpNeed(c);c.g-=100;r.g+=100;const n=Math.round((200+o.p*2+c.co/5+rnd(0,40))*DLGW[t][2]);fixU(c);c[t]=(c[t]||0)+n;r[t]+=n}
       else if(k==='srch'){r.sn++;const hid=ITEMS.filter(([n])=>S.items[n]&&S.items[n].c===c.n&&!S.items[n].o);
         if(hid.length&&Math.random()<0.25+o.i/400){const it=hid[rnd(0,hid.length-1)];giveItem(it[0],o);r.it.push(`${o.n}→${it[0]}`)}
-        else if(Math.random()<0.5+o.i/400){const v=Math.round(rnd(40,120)*(1+o.i/200)+c.co/10);c.g+=v;r.sg+=v}}
+        else{const fr=free(c.n);
+          if(fr.length&&Math.random()<0.6){const f=fr[rnd(0,fr.length-1)];if(Math.random()<0.2+o.i/400+o.ch/250){joinL(f,S.pl,o);r.hi.push(f.n)}else r.rj.push(f.n)}
+          else if(Math.random()<0.5+o.i/400){const v=Math.round(rnd(40,120)*(1+o.i/200)+c.co/10);c.g+=v;r.sg+=v}}}
       o.done=true}
     const parts=[['무기',r.wp],['활',r.bw],['연노',r.xb],['말',r.hs],['농업',r.fa],['상업',r.co],['성벽',r.df],['민심',r.lo],['훈련',r.tr]].filter(x=>x[1]>0).map(([n,v])=>`${n} +${v}`);
-    if(r.sn)parts.push(`탐색 ${r.sn}명 → ${r.sg?`금 ${fmt(r.sg)} 발견`:'금을 찾지 못함'}`);if(r.it.length)parts.push(`보물 발견! ${r.it.join(', ')}`);
+    if(r.sn)parts.push(`탐색 ${r.sn}명${r.sg?` → 숨은 자금 금 ${fmt(r.sg)}`:r.it.length||r.hi.length||r.rj.length?'':' → 아무것도 찾지 못함'}`);if(r.it.length)parts.push(`보물 발견! ${r.it.join(', ')}`);if(r.hi.length)parts.push(`재야 장수 등용! ${r.hi.join(', ')}`);if(r.rj.length)parts.push(`${r.rj.join(', ')} 찾았으나 거절`);
     if(parts.length)S.log.push(`위임 · ${c.n} (${DLGM[m][0]}): ${parts.join(', ')}${r.g?` · 금 ${fmt(r.g)}`:''}${r.f?` · 식량 ${fmt(r.f)}`:''}`)}}
 async function endTurn(){
   if(!S||S.over||busy)return;busy=true;closeSheet();S.log=[];try{runDelegation()}catch(e){console.error(e)}
