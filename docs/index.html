@@ -266,6 +266,7 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;oversc
 input,textarea,select{-webkit-user-select:text;user-select:text}
 button{touch-action:manipulation}
 .dlgl{display:grid;gap:6px;margin:8px 0 12px}
+.asrs{display:grid;grid-template-columns:28px auto 1fr;gap:10px;align-items:baseline;padding:10px 4px;border-bottom:1px solid #2a2418;font-size:15px}.asrs b{color:var(--gold2);white-space:nowrap}.asrs em{font-style:normal;color:#efe3c4}.asrs small{color:#9a8c70}
 .asrl{max-height:46dvh;overflow:auto;border-top:1px solid #3a3222}.asrl p{margin:0;padding:6px 2px;border-bottom:1px solid #2a2418;font-size:14px}.asrl p small{color:#9a8c70}.asrl p.good{color:var(--gold2)}.asrl p.dim{color:#8a8070}
 .city.dm{opacity:.38}.city.pk{cursor:pointer}.city .pkr{fill:none;stroke:#f2c94c;stroke-width:2.4}.city .pkr2{fill:none;stroke:#f2c94c;stroke-width:1.6;animation:pkp 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes pkp{from{transform:scale(.9);opacity:.9}to{transform:scale(1.6);opacity:0}}
@@ -957,7 +958,13 @@ function allSearchSheet(c){const left=x=>offsIn(x).filter(o=>!o.done),n1=left(c)
     closeSheet();const sm=[tot.it.length?`보물 ${tot.it.length}개`:'',tot.hire.length?`등용 ${tot.hire.length}명`:'',tot.gold?`금 ${fmt(tot.gold)}`:''].filter(Boolean).join(' · ')||'성과 없음';
     S.log.push(`전원 탐색 (${R.length}명): ${sm}${tot.it.length?` — 보물 ${tot.it.join(', ')}`:''}${tot.hire.length?` — 등용 ${tot.hire.join(', ')}`:''}`);
     render();save(true);
-    sheet(`전원 탐색 결과 · ${R.length}명`,`<p style="margin-top:0"><b>${sm}</b>${tot.rej.length?` <small>(거절 ${tot.rej.length}명)</small>`:''}</p><div class="asrl">${R.map(([cn,on,r])=>`<p class="${r.t==='it'||r.t==='hire'?'good':r.t==='none'?'dim':''}"><b>${on}</b>${all?` <small>${cn}</small>`:''} — ${r.msg.replace(/^보물 발견! [^ ]+ /,'보물 발견! ')}</p>`).join('')}</div>`,'확인',()=>closeSheet())})}
+    const its=R.filter(([,,r])=>r.t==='it'),row=(ic,lb,v)=>`<div class="asrs"><span>${ic}</span><b>${lb}</b><em>${v}</em></div>`;
+    sheet(`전원 탐색 결과`,`<p class="hint" style="margin-top:0">${all?`${cs.length}개 성 · `:`${c.n} · `}장수 ${R.length}명 탐색</p>`+
+      (its.length?row('🎁',`보물 ${its.length}개`,its.map(([,on,r])=>`${r.name} <small>(${on})</small>`).join(', ')):'')+
+      (tot.hire.length?row('🧑',`등용 ${tot.hire.length}명`,tot.hire.join(', ')):'')+
+      (tot.gold?row('💰','숨은 자금',`금 ${fmt(tot.gold)}`):'')+
+      (!its.length&&!tot.hire.length&&!tot.gold?row('·','성과 없음','아무것도 찾지 못했다'):'')+
+      ((tot.rej.length||tot.none)?`<p class="hint">${[tot.rej.length?`등용 거절 ${tot.rej.length}명`:'',tot.none?`빈손 ${tot.none}명`:''].filter(Boolean).join(' · ')}</p>`:''),'확인',()=>closeSheet())})}
 function cmd(k){
   if(!actor)return pickOfficer(k);
   const c=C(sel),o=S.offs.find(x=>x.n===actor);if(!o||o.done){actor=null;return pickOfficer(k)}
