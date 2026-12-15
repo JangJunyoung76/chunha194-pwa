@@ -136,7 +136,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .hint{color:var(--mut);font-size:13px;margin-top:10px}
 </style>
 <main>
-  <div id="mapw"><svg id="map" viewBox="0 0 440 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="중원 지도"></svg><div class="osmc">지도 자료 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 (ODbL)</div><div class="zm"><button id="zi" aria-label="확대">+</button><button id="zo" aria-label="축소">−</button><button id="zh" aria-label="선택한 성으로" style="font-size:13px">성</button><button id="zf" aria-label="지도만 전체보기" aria-pressed="false" style="font-size:13px">전체</button></div></div>
+  <div id="mapw"><div id="mpbar" hidden></div><svg id="map" viewBox="0 0 440 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="중원 지도"></svg><div class="osmc">지도 자료 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 (ODbL)</div><div class="zm"><button id="zi" aria-label="확대">+</button><button id="zo" aria-label="축소">−</button><button id="zh" aria-label="선택한 성으로" style="font-size:13px">성</button><button id="zf" aria-label="지도만 전체보기" aria-pressed="false" style="font-size:13px">전체</button></div></div>
   <section id="panel"></section>
 </main>
 
@@ -267,6 +267,15 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 button{touch-action:manipulation}
 .dlgl{display:grid;gap:6px;margin:8px 0 12px}
 .asrl{max-height:46dvh;overflow:auto;border-top:1px solid #3a3222}.asrl p{margin:0;padding:6px 2px;border-bottom:1px solid #2a2418;font-size:14px}.asrl p small{color:#9a8c70}.asrl p.good{color:var(--gold2)}.asrl p.dim{color:#8a8070}
+.city.dm{opacity:.38}.city.pk{cursor:pointer}.city .pkr{fill:none;stroke:#f2c94c;stroke-width:2.4}.city .pkr2{fill:none;stroke:#f2c94c;stroke-width:1.6;animation:pkp 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pkp{from{transform:scale(.9);opacity:.9}to{transform:scale(1.6);opacity:0}}
+.mpl{stroke:#f2c94c;stroke-width:1.4;stroke-dasharray:3 4;opacity:.75;pointer-events:none}
+#mpbar{position:absolute;left:8px;right:8px;top:8px;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#17130cf0;border:1px solid #b08d4a;color:#efe3c4;box-shadow:0 6px 20px #0008;font-size:14px}
+#mpbar b{color:var(--gold2);white-space:nowrap}#mpbar span{flex:1;color:#cbbd9c;font-size:13px;min-width:0}
+#mpbar button{flex:none;padding:6px 12px;border-radius:9px;border:1px solid #6b5630;background:#2a2316;color:#efe3c4;font:inherit;font-size:13px}#mpbar #mpx{background:#7a2a1e;border-color:#b0503a}
+#mpbar[hidden]{display:none}
+body.picking #panel{pointer-events:none;opacity:.45}
+.mpre{display:block;width:100%;margin:4px 0 6px;padding:8px;border-radius:10px;border:1px dashed #b08d4a;background:#1f1a11;color:var(--gold2);font:inherit;font-size:14px}
 .dlgo{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#1b1c1f;border:1px solid #3a3222;cursor:pointer}
 .dlgo input{grid-row:1/3;accent-color:var(--gold)}.dlgo b{color:var(--ink)}.dlgo small{color:var(--mut);font-size:12px}
 .dlgo:has(input:checked){border-color:var(--gold);background:#2e281f}
@@ -625,15 +634,33 @@ function mapBase(){if(MAPBASE)return MAPBASE;
 function drawMap(){
   let s=mapBase();
   ROAD.forEach(([a,b])=>{const [x1,y1]=XY[a],[x2,y2]=XY[b];if(isRiv(a,b)){const mx=(x1+x2)/2,my=(y1+y2)/2;s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2f6f96" stroke-width="2" stroke-dasharray="2 4" opacity=".9"/><path d="M${mx-6} ${my}h12l-3 4h-6z" fill="#6b4a2a" stroke="#2a1c12" stroke-width=".6"/><path d="M${mx} ${my}v-8l5 6z" fill="#f4efe2" stroke="#2a1c12" stroke-width=".5"/>`;return}s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#7a6a4c" stroke-width="1.6" stroke-dasharray="4 4" opacity=".7"/>`});
-  CITY.forEach(([n,x,y])=>{const c=C(n),col=lcol(c.o),mine=c.o===S.pl;
-    s+=`<g class="city" data-c="${n}" transform="translate(${x},${y})">
-    <circle r="20" fill="transparent"/>${n===sel?'<circle class="halo" r="16"/>':''}
+  if(MP&&XY[MP.from])MP.cand.forEach(n=>{const [x1,y1]=XY[MP.from],[x2,y2]=XY[n];s+=`<line class="mpl" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`});
+  CITY.forEach(([n,x,y])=>{const c=C(n),col=lcol(c.o),mine=c.o===S.pl,pk=MP&&MP.cand.includes(n);
+    s+=`<g class="city${MP?pk?' pk':n===MP.from?' pf':' dm':''}" data-c="${n}" transform="translate(${x},${y})">
+    <circle r="20" fill="transparent"/>${pk?'<circle class="pkr" r="17"/><circle class="pkr2" r="17"/>':''}${n===sel&&!pk?'<circle class="halo" r="16"/>':''}
     <path d="M-10 -5 h4v-4h3v4h6v-4h3v4h4v14h-20z" fill="${col}" stroke="${mine?'#fff':'#2a241a'}" stroke-width="${mine?2:1.2}" stroke-linejoin="round"/>
     <rect x="-3" y="2" width="6" height="7" fill="#2a241a" opacity=".55"/>
     <text y="23">${n}</text><text class="tk" x="12" y="4" style="text-anchor:start">${seen(c.o)?(c.t/1000).toFixed(1)+'k':'?'}</text></g>`});
   $('map').innerHTML=s;
 }
-$('map').addEventListener('click',e=>{if(drag>8)return;const g=e.target.closest('.city');if(!g||!S)return;sel=g.dataset.c;actor=null;infoN=null;render()});
+/* ---------- 지도에서 성 고르기 (이동·수송·출진) ---------- */
+let MP=null,mpAgain=null;const MPV={};
+function mapPick(o){// o:{title,from,cand,onPick,list}
+  if(o.cand.length===1)return o.onPick(o.cand[0]);
+  closeSheet();MP=o;document.body.classList.add('picking');
+  $('mpbar').innerHTML=`<b>${o.title}</b><span>${o.hint||'빛나는 성을 지도에서 누르세요'}</span>${o.list?'<button type="button" id="mplist">목록</button>':''}<button type="button" id="mpx">취소</button>`;
+  $('mpbar').hidden=false;$('mpx').onclick=()=>mpEnd();if(o.list)$('mplist').onclick=()=>{const f=o.list;mpEnd();f()};
+  // 후보가 모두 보이게 지도 맞추기
+  const pts=[o.from,...o.cand].filter(n=>XY[n]).map(n=>XY[n]);if(pts.length){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),r=$('map').getBoundingClientRect(),ar=(r.height||460)/(r.width||440);
+    const w=Math.max(240,Math.min(980,Math.max(Math.max(...xs)-Math.min(...xs)+90,(Math.max(...ys)-Math.min(...ys)+110)/ar)));vb.w=w;vb.x=(Math.max(...xs)+Math.min(...xs))/2-w/2;vb.y=(Math.max(...ys)+Math.min(...ys))/2-vbh()/2;applyVB()}
+  drawMap()}
+function mpEnd(){MP=null;document.body.classList.remove('picking');$('mpbar').hidden=true;$('mpbar').innerHTML='';if(S)drawMap()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mp]');if(!b||!mpAgain)return;e.preventDefault();const f=mpAgain;closeSheet();f()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&MP)mpEnd()});
+const mpBtn='<button type="button" class="mpre" data-mp>🗺 지도에서 다시 고르기</button>';
+$('map').addEventListener('click',e=>{if(drag>8)return;const g=e.target.closest('.city');
+  if(MP){if(!g)return;const n=g.dataset.c;if(!MP.cand.includes(n))return toast(n===MP.from?'출발하는 성이다':'고를 수 없는 성이다 (빛나는 성 중에서 고르라)');const f=MP.onPick;mpEnd();f(n);return}
+  if(!g||!S)return;sel=g.dataset.c;actor=null;infoN=null;render()});
 
 /* ---------- 지도 이동·확대 ---------- */
 const vb={x:200,y:120,w:440},MB=[-80,-200,880,860];let drag=0;const pts=new Map();
@@ -772,9 +799,10 @@ function ownRoutes(c){const D={[c.n]:{d:0,r:0,h:0}},Q=[c.n];
     if(!D[v]||nd<D[v].d){D[v]={d:nd,r:D[u].r+rv,h:D[u].h+1};Q.push(v)}}}
   delete D[c.n];return D}
 const rtTag=(R,n)=>`${n} · ${R[n].h}칸${R[n].r?` · 강 ${R[n].r}번`:''}`;
-function movSheet(o,c){fixU(c);const R=ownRoutes(c),ds=Object.keys(R).sort((a,b)=>R[a].d-R[b].d);if(!ds.length)return toast('아군 성으로 이어진 길이 없다');
+function movSheet(o,c,pre,lst){fixU(c);const R=ownRoutes(c),ds=Object.keys(R).sort((a,b)=>R[a].d-R[b].d);if(!ds.length)return toast('아군 성으로 이어진 길이 없다');
+  if(!pre&&!lst)return mapPick({title:`이동 · ${o.n}`,hint:'옮겨 갈 아군 성을 누르세요',from:c.n,cand:ds,onPick:n=>movSheet(o,c,n),list:()=>movSheet(o,c,null,1)});mpAgain=()=>movSheet(o,c);
   const cand=sortOffs(offsIn(c).filter(x=>!x.done&&x!==o));
-  sheet(`이동 · ${o.n}`,`<label for="ds">목적지 (아군 성을 거쳐 갈 수 있는 곳)</label><select id="ds">${ds.map(n=>`<option value="${n}">${rtTag(R,n)}</option>`).join('')}</select>
+  sheet(`이동 · ${o.n}`,`<label for="ds">목적지 (아군 성을 거쳐 갈 수 있는 곳)</label>${ds.length>1?mpBtn:''}<select id="ds">${ds.map(n=>`<option value="${n}" ${n===pre?'selected':''}>${rtTag(R,n)}</option>`).join('')}</select>
     <label>함께 이동할 장수 (${o.n} 포함 최대 10명)</label><div class="ckl"><label><input type="checkbox" checked disabled>${o.n}</label>${cand.map(x=>`<label><input type="checkbox" class="mvo" value="${x.n}">${x.n} ${x.w}·${x.i}·${x.ls}</label>`).join('')}</div>`+
     slider('mt','데려갈 병사',c.t,100,0)+slider('mg','가져갈 금',c.g,10,0)+slider('mf','가져갈 식량',c.f,50,0)+slider('mbw','활 (궁병 장비)',c.bw,50,0)+slider('mhs','말 (기병 장비)',c.hs,50,0)+(c.xb?slider('mxb','연노',c.xb,50,0):'')+`<p class="hint" id="mvi"></p>`,'이동',()=>{
     const d=C($('ds').value),r=R[d.n],t=+$('mt').value,need=r.r?Math.ceil(t/BOAT):0,ck=[...document.querySelectorAll('.mvo:checked')].map(e=>S.offs.find(x=>x.n===e.value));
@@ -787,9 +815,10 @@ function movSheet(o,c){fixU(c);const R=ownRoutes(c),ds=Object.keys(R).sort((a,b)
       const d=$('ds').value,r=R[d],t=+$('mt').value;$('mvi').textContent=`${n+1}명 이동 · ${r.h}칸 거리. `+(r.r?`강을 ${r.r}번 건넌다: 병사 ${fmt(t)}명에 선박 ${Math.ceil(t/BOAT)}척 필요 (보유 ${c.bt}척, 1척에 ${BOAT}명).`:'육로로 간다.')+' 이동한 장수는 이번 달 명령을 마친다.'});
   if(onIn)onIn();$('sh').querySelectorAll('.mvo').forEach(x=>x.addEventListener('change',()=>onIn&&onIn()));
 }
-function trnSheet(o,c){fixU(c);const R=ownRoutes(c),ds=Object.keys(R).sort((a,b)=>R[a].d-R[b].d);if(!ds.length)return toast('아군 성으로 이어진 길이 없다');
+function trnSheet(o,c,pre,lst){fixU(c);const R=ownRoutes(c),ds=Object.keys(R).sort((a,b)=>R[a].d-R[b].d);if(!ds.length)return toast('아군 성으로 이어진 길이 없다');
+  if(!pre&&!lst)return mapPick({title:`수송 · ${o.n}`,hint:'물자를 보낼 아군 성을 누르세요',from:c.n,cand:ds,onPick:n=>trnSheet(o,c,n),list:()=>trnSheet(o,c,null,1)});mpAgain=()=>trnSheet(o,c);
   const cap=()=>Math.round(3000+o.p*80);
-  sheet(`수송 · ${o.n} (정치 ${o.p})`,`<label for="ts2">보낼 곳</label><select id="ts2">${ds.map(n=>`<option value="${n}">${rtTag(R,n)}</option>`).join('')}</select>`+
+  sheet(`수송 · ${o.n} (정치 ${o.p})`,`<label for="ts2">보낼 곳</label>${ds.length>1?mpBtn:''}<select id="ts2">${ds.map(n=>`<option value="${n}" ${n===pre?'selected':''}>${rtTag(R,n)}</option>`).join('')}</select>`+
     slider('tg_','금',c.g,10,0)+slider('tf_','식량',c.f,50,0)+slider('tw_','무기',c.wp,50,0)+slider('tb_','활',c.bw,50,0)+(c.xb?slider('tx_','연노',c.xb,50,0):'')+slider('th_','말',c.hs,50,0)+slider('tt_','병사',c.t,100,0)+slider('tbt','선박',c.bt,1,0)+
     (c.rm?slider('trm','충차',c.rm,1,0):'')+(c.ct?slider('tct','투석기',c.ct,1,0):'')+`<p class="hint" id="tri"></p>`,'수송',()=>{
     const d=C($('ts2').value),r=R[d.n],L=[['g','tg_'],['f','tf_'],['wp','tw_'],['bw','tb_'],['xb','tx_'],['hs','th_'],['bt','tbt'],['rm','trm'],['ct','tct']].filter(([,id])=>$(id)),t=+$('tt_').value;
@@ -953,8 +982,10 @@ function cmd(k){
   else if(k==='trn')trnSheet(o,c);
   else if(k==='atk'){const all=adj(c.n).filter(n=>C(n).o!==S.pl),ts=all.filter(n=>!peace(C(n).o));
     if(!ts.length)return toast(all.length?'동맹·정전 중인 세력은 공격할 수 없다':'인접한 적 성이 없다');if(c.t<500)return toast('병력이 500명 이상 필요하다');
+    const pre=MPV.atk;delete MPV.atk;if(!pre||!(pre===1||ts.includes(pre)))return mapPick({title:`출진 · 총대장 ${o.n}`,hint:'공격할 적 성을 누르세요',from:c.n,cand:ts,onPick:n=>{MPV.atk=n;cmd('atk')},list:()=>{MPV.atk=1;cmd('atk')}});
+    mpAgain=()=>cmd('atk');
     fixU(c);const offs=[o,...sortOffs(offsIn(c).filter(x=>!x.done&&x!==o))],defs=attackDefs(c,o,offs);rowCtx={c,extra:()=>(($('arm')?+$('arm').value:0)+($('act')?+$('act').value:0))*100};
-    sheet(`출진 · 총대장 ${o.n}`,`<label for="tg">공격 목표</label><select id="tg">${ts.map(n=>`<option value="${n}">${n} · ${lname(C(n).o)} · ${seen(C(n).o)?fmt(C(n).t)+'명':'병력 ?'}${isRiv(c.n,n)?' · 강 건너':''}</option>`).join('')}</select>
+    sheet(`출진 · 총대장 ${o.n}`,`<label for="tg">공격 목표</label>${ts.length>1?mpBtn:''}<select id="tg">${ts.map(n=>`<option value="${n}" ${n===pre?'selected':''}>${n} · ${lname(C(n).o)} · ${seen(C(n).o)?fmt(C(n).t)+'명':'병력 ?'}${isRiv(c.n,n)?' · 강 건너':''}</option>`).join('')}</select>
       <label>출진 장수와 부대 (장수 1명이 부대 1개를 맡는다 · 병종과 병력을 정한다 · 부대 병력 한도는 통솔×40)</label>`+fRows(offs,c,defs,o)+
       (c.rm?slider('arm',`충차 (보유 ${c.rm}대, 1대에 병사 100명)`,c.rm,1,Math.min(c.rm,2)):'')+(c.ct?slider('act',`투석기 (보유 ${c.ct}대, 1대에 병사 100명)`,c.ct,1,Math.min(c.ct,2)):'')+
       slider('afd','가져갈 군량',c.f,50,Math.min(c.f,Math.ceil(Math.min(c.t,o.ls*80)/10/50)*50))+
