@@ -1433,18 +1433,22 @@ async function battle(from,to,army,tq,opt={}){
     const R=await tactical({from,to,dsg,aUnits,dUnits,boatA:from.bt+(X?X.c.bt:0),food:A.food,sg:{r:sg.r,c:sg.c},ac:{b:ac.b-(sg.r+sg.c)*100,g:ac.g,x:ac.x||0,k:ac.k},dc:{b:dc2.b,g:dc2.g,x:dc2.x||0,k:dc2.k},army,ds,pA,armA,armD,atkL,defL});
     log.push(...R.log);A.pris=R.pris;if(R.aRet&&R.aRet.length)R.aRet.forEach(w=>{const ix=army.indexOf(w.o);if(ix>=0)army.splice(ix,1);w.o.c=from.n;const add={b:0,g:0,k:0,x:0};add[w.t==='r'||w.t==='q'?'b':w.t]=w.tr;addU(from,add)});if(dsg.c)to.ct=Math.max(0,(to.ct||0)-dsg.c+(R.dqLeft||0));if(R.boatLost){const b1=Math.min(from.bt,R.boatLost.A);from.bt-=b1;if(X)X.c.bt=Math.max(0,X.c.bt-(R.boatLost.A-b1));to.bt=Math.max(0,to.bt-R.boatLost.D);if(R.boatLost.A||R.boatLost.D)log.push(`선박 손실: 공격군 ${R.boatLost.A}척 · 수비군 ${R.boatLost.D}척`)}A.sgl=R.sgLeft;A.food=R.foodLeft;to.df=Math.round(to.df*(.4+.6*R.wallLeft));A.left={b:R.aLeft.b,g:R.aLeft.g,k:R.aLeft.k,x:R.aLeft.x};A.t=usum(A.left);D.t=R.win?0:R.dLeft;if(R.win&&A.t<=0){A.left.b=100;A.t=100}}
   else autoSupply();
+  let ijA=0,ijD=0;// 자동 전투 부상병 (피해의 60%)
   if(!manual)for(let r=1;r<=8;r++){
     let tac=1;if(Math.random()<Math.max(0.05,(ti-D.i+30)/220)){tac=1.6;log.push(`${r}합: 공격군의 계략이 적중했다`)}
     const dD=Math.round(A.t*(0.05+A.tr/2000)*(1+(ld.w-D.w)/250)*(1+(als-D.ls)/220)*armA*mA*(1-weff/300)*tac*rf());
     const dA=Math.round(D.t*(0.05+D.tr/2000)*(1+(D.w-ld.w)/250)*(1+(D.ls-als)/220)*(1+weff/90)*armD*mD*rf());
-    D.t=Math.max(0,D.t-dD);A.t=Math.max(0,A.t-dA);
+    ijD+=Math.round(Math.min(D.t,dD)*.6);ijA+=Math.round(Math.min(A.t,dA)*.6);D.t=Math.max(0,D.t-dD);A.t=Math.max(0,A.t-dA);
     log.push(`${r}합: 공격 ${fmt(A.t)} / 수비 ${fmt(D.t)}`);
     if(D.t<=0||A.t<=0)break;
-    if(D.t<A.t*0.2){log.push('수비군이 무너졌다');D.t=0;break}
+    if(D.t<A.t*0.2){log.push('수비군이 무너졌다');ijD+=Math.round(D.t*.6);D.t=0;break}
     if(A.t<D.t*0.3){log.push('공격군이 퇴각한다');break}
   }
   if(!manual&&(sg.r||sg.c||troops>3000)){const wd=Math.round(sg.r*3+sg.c*2+troops/4000);to.df=Math.max(0,to.df-wd)}
   const sgl=A.sgl||{r:Math.round(sg.r*A.t/Math.max(1,troops)),c:Math.round(sg.c*A.t/Math.max(1,troops))};if(sg.r||sg.c)log.push(`공성병기: 충차 ${sgl.r}/${sg.r}대, 투석기 ${sgl.c}/${sg.c}대 남음 · 성벽 ${to.df}`);
+  if(!manual&&(ijA||ijD)){// 이긴 쪽은 자기 부상병을 회복하고 진 쪽 부상병을 포로로 잡아 병력에 넣는다
+    if(D.t<=0&&A.t>0){A.t+=ijA+ijD;log.push(`공격군 부상병 ${fmt(ijA)}명 회복 · 수비군 부상병 ${fmt(ijD)}명을 포로로 잡아 편입`)}
+    else{D.t+=ijD+ijA;log.push(`수비군 부상병 ${fmt(ijD)}명 회복 · 공격군 부상병 ${fmt(ijA)}명을 포로로 잡아 편입`)}}
   const win=D.t<=0&&A.t>0;
   army.forEach(x=>{if(x.l&&S.lords[x.l].ruler!==x.n)x.loy=cl(x.loy+(win?3:-2),0,100)});
   const wpL=Math.round(A.wp*A.t/troops);
