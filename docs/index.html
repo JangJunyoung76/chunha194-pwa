@@ -272,6 +272,7 @@ button{touch-action:manipulation}
 .trr b{color:var(--gold2);white-space:nowrap}.trr em{font-style:normal;color:#e6dbc0;line-height:1.45}.trd{margin-top:8px}.trd summary{cursor:pointer;color:#b8a77e;font-size:13px;padding:4px 0}.trd .log{max-height:34dvh;overflow:auto}
 @media(max-width:520px){.trs{grid-template-columns:repeat(3,1fr)}}
 @media(max-height:500px){.trl{max-height:26dvh}.trs{margin-bottom:4px}.trs div{padding:3px 8px}.trr{padding:5px 2px}}
+.tli .inj{font-style:normal;color:#e8a06a}.injt{display:block;color:#c9a27a;font-size:12px;margin:2px 0 4px}
 .asrs{display:grid;grid-template-columns:28px auto 1fr;gap:10px;align-items:baseline;padding:10px 4px;border-bottom:1px solid #2a2418;font-size:15px}.asrs b{color:var(--gold2);white-space:nowrap}.asrs em{font-style:normal;color:#efe3c4}.asrs small{color:#9a8c70}
 .asrl{max-height:46dvh;overflow:auto;border-top:1px solid #3a3222}.asrl p{margin:0;padding:6px 2px;border-bottom:1px solid #2a2418;font-size:14px}.asrl p small{color:#9a8c70}.asrl p.good{color:var(--gold2)}.asrl p.dim{color:#8a8070}
 .city.dm{opacity:.38}.city.pk{cursor:pointer}.city .pkr{fill:none;stroke:#f2c94c;stroke-width:2.4}.city .pkr2{fill:none;stroke:#f2c94c;stroke-width:1.6;animation:pkp 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
@@ -1582,7 +1583,9 @@ function tactical0(P0){return new Promise(res=>{
     let tdef=TER[ter][2];if(ter==='c'&&d.side==='D')tdef=breached()?1/(1+P0.to.df/300):1/(1+P0.to.df/70);if(d.t==='r')tdef*=.5;
     const tr=a.side==='A'?P0.from.tr:P0.to.tr,arm=a.side==='A'?P0.armA:P0.armD,tac=!counter&&Math.random()<Math.max(.05,(sa.i-sd.i+30)/220)?1.5:1;
     const dmg=Math.max(10,Math.round(a.tr*.16*(.6+tr/250)*(1+(sa.w-sd.w)/250)*(1+((sa.ls||40)-(sd.ls||40))/220)*m*tdef*arm*tac*(.5+a.mo/200)*(counter?.5:1)*rf()));
-    d.tr=Math.max(0,d.tr-dmg);moAdd(d,-Math.round(dmg/Math.max(1,d.tr0)*25));return[dmg,tac>1]}
+    const lost=Math.min(d.tr,dmg),inj=Math.round(lost*INJ);d.inj=(d.inj||0)+inj;d.tr=Math.max(0,d.tr-dmg);moAdd(d,-Math.round(dmg/Math.max(1,d.tr0)*25));return[dmg,tac>1,inj]}
+  const INJ=.6;// 피해 중 부상병 비율 — 부상병은 싸우지 못하지만, 전투 뒤 성으로 돌아가면 모두 회복한다
+  const injOf=s=>U.filter(u=>u.side===s).reduce((t,u)=>t+(u.inj||0),0);
   // ===== 공격 애니메이션 (병종별) =====
   const FX=[];let fxOn=0;const fxP=u=>[u.i*10+5,u.j*10+5];
   function fxAtk(a,d,dm,wallXY){if(autoMode)return;const [ax,ay]=fxP(a),[bx,by]=wallXY||fxP(d),k={b:'melee',k:'charge',g:'arrow',x:'bolt',q:'stone',r:'ram'}[a.t]||'melee';
@@ -1617,7 +1620,7 @@ function tactical0(P0){return new Promise(res=>{
     L.innerHTML=s;
     $('tacb').querySelectorAll('g[data-u]').forEach(g=>{const t=tr[g.dataset.u];if(t)g.setAttribute('transform',t);else if(g.hasAttribute('transform'))g.removeAttribute('transform')});
     if(FX.length)requestAnimationFrame(fxTick);else fxOn=0}
-  function attack(a,d){lastHit=d;const [dm,tc]=hit(a,d,false);fxAtk(a,d,dm);let s=`${day}턴: ${st(a).n}(${TUN[a.t]}) → ${st(d).n}(${TUN[d.t]}) ${fmt(dm)}${tc?' · 계략 적중':''}`;
+  function attack(a,d){lastHit=d;const [dm,tc,ij]=hit(a,d,false);fxAtk(a,d,dm);let s=`${day}턴: ${st(a).n}(${TUN[a.t]}) → ${st(d).n}(${TUN[d.t]}) ${fmt(dm)}${ij?` <small>(부상 ${fmt(ij)})</small>`:''}${tc?' · 계략 적중':''}`;
     if(d.tr>0&&cheb(a.i,a.j,d.i,d.j)<=rng(d)){const [cm]=hit(d,a,true);s+=` / 반격 ${fmt(cm)}`}
     log.push(s);if(d.tr<=0)wiped(d,a.side);if(a.tr<=0)wiped(a,d.side);routs()}
   function wiped(u,ks){if(u.boat){lostB[u.side]+=u.boat;log.push(`${st(u).n} 부대의 선박 ${u.boat}척이 침몰했다`);u.boat=0}log.push(`${st(u).n} 부대 전멸! ${u.side==='A'?'공격':'수비'}군 사기 -10, ${ks==='A'?'공격':'수비'}군 사기 +5`);alive(u.side).forEach(x=>moAdd(x,-10));alive(ks).forEach(x=>moAdd(x,5))}
@@ -1639,12 +1642,13 @@ function tactical0(P0){return new Promise(res=>{
   const avgMo=s=>{const a=alive(s);return a.length?Math.round(a.reduce((t,u)=>t+u.mo,0)/a.length):0};
   const castleTaken=()=>alive('D').every(u=>G[u.j][u.i]!=='c')&&alive('A').some(u=>G[u.j][u.i]==='c');
   function check(){if(!alive('D').length)return finish(true,'수비군이 모두 무너졌다');if(!alive('A').length)return finish(false,'공격군이 모두 무너졌다');if(turn==='A'&&castleTaken())return finish(true,'공격군이 성을 점령했다');return false}
-  function finish(win,why){if(ended)return true;ended=true;log.push(why);const aLeft={b:0,g:0,x:0,k:0};U.filter(u=>u.side==='A').forEach(u=>aLeft[u.t==='r'||u.t==='q'?'b':u.t]+=u.tr+(u.fled||0));
+  function finish(win,why){if(ended)return true;ended=true;log.push(why);const aLeft={b:0,g:0,x:0,k:0};U.filter(u=>u.side==='A').forEach(u=>aLeft[u.t==='r'||u.t==='q'?'b':u.t]+=u.tr+(u.fled||0)+(u.inj||0));
+    {const iA=injOf('A'),iD=injOf('D');if(iA)log.push(`<b>공격군 부상병 ${fmt(iA)}명</b>은 ${win?P0.to.n:P0.from.n}(으)로 돌아가 회복했다`);if(iD)log.push(win?`수비군 부상병 ${fmt(iD)}명은 흩어졌다`:`<b>수비군 부상병 ${fmt(iD)}명</b>은 ${P0.to.n}에서 회복했다`)}
     const aRet=[];let dRet=0;const wonSide=win?'A':'D';
     wdr.forEach(w=>{const isR=w.o.l&&S.lords[w.o.l]&&S.lords[w.o.l].ruler===w.o.n;
       if(w.side===wonSide||isR){if(w.side==='A'){aRet.push(w);log.push(`${j(w.o.n,'이','가')} 부대 ${fmt(w.tr)}명과 함께 ${P0.from.n}(으)로 돌아갔다`)}else{dRet+=w.tr;log.push(`${j(w.o.n,'이','가')} 부대 ${fmt(w.tr)}명과 함께 ${P0.to.n}에 남았다`)}}
       else{const ar=w.side==='A'?P0.army:P0.ds,ix=ar.indexOf(w.o);if(ix>=0)ar.splice(ix,1);w.o.c='';pris.push({o:w.o,side:w.side==='A'?'D':'A'});log.push(`<b>${j(w.o.n,'이','가')} 물러나 있다가 패전으로 사로잡혔다.</b> 부대 ${fmt(w.tr)}명은 흩어졌다`)}});const sgLeft={r:0,c:0};U.filter(u=>u.side==='A').forEach(u=>{if(u.t==='r')sgLeft.r+=Math.ceil((u.tr+(u.fled||0))/100);if(u.t==='q')sgLeft.c+=Math.ceil((u.tr+(u.fled||0))/100)});const dqLeft=U.filter(u=>u.side==='D'&&u.t==='q'&&u.tr>0).reduce((a,u)=>a+Math.ceil(u.tr/100),0);
-    $('tacmenu').classList.remove('on');$('tac').classList.remove('open');res({win,aLeft,aRet,sgLeft,dqLeft,boatLost:lostB,foodLeft:foodA,wallLeft:wall/wallMax,dLeft:U.filter(u=>u.side==='D').reduce((s,u)=>s+u.tr+(u.fled||0),0)+dRet,log,pris});return true}
+    $('tacmenu').classList.remove('on');$('tac').classList.remove('open');res({win,aLeft,aRet,sgLeft,dqLeft,boatLost:lostB,foodLeft:foodA,wallLeft:wall/wallMax,dLeft:U.filter(u=>u.side==='D').reduce((s,u)=>s+u.tr+(u.fled||0)+(win?0:u.inj||0),0)+dRet,injA:injOf('A'),injD:injOf('D'),log,pris});return true}
   function startSide(s){U.filter(u=>u.side===s&&u.tr>0).forEach(u=>{if(!u.mvd)moAdd(u,2);u.bank=u.mvd?0:Math.min(MAXMP[u.t]-BASE[u.t],u.bank+1);u.mvd=false;u.done=false;u.left=undefined})}
   // 부대 접촉 일기토
   const duelable=(a,b)=>a.o&&b.o&&a.tr>0&&b.tr>0&&cheb(a.i,a.j,b.i,b.j)===1;
@@ -1711,7 +1715,7 @@ function tactical0(P0){return new Promise(res=>{
     const info=sel?`<b>${st(sel).n}</b> · ${TUN[sel.t]} ${fmt(sel.tr)}명 · 사기 ${sel.mo} · 훈련 ${sel.side==='A'?P0.from.tr:P0.to.tr}${sel.boat?` · 승선 선박 ${sel.boat}척`:''}<br>이동력 ${sel.left??mpOf(sel)} (기본 ${BASE[sel.t]}, 저축 ${sel.bank}, 최대 ${MAXMP[sel.t]}) · 지형 ${TER[G[sel.j][sel.i]][0]}${sel.o?`<br>무력 ${sel.o.w} 지력 ${sel.o.i} 통솔 ${sel.o.ls}`:''}`:'내 부대를 눌러 고르고 파란 칸으로 이동한다. 적이 공격 범위에 들어오면 아래에 행동 메뉴가 뜬다. 지도는 +/− 버튼, 두 손가락, 마우스 휠로 확대하고 끌어서 옮긴다.';
     $('taci').innerHTML=`${deploy?`<div class="tdep"><b>부대 배치</b> — 아군 부대를 누른 뒤 초록 칸을 눌러 옮긴다. 아군 부대끼리는 자리를 바꾼다. 다 됐으면 위의 <b>배치 완료</b>를 누른다.</div>`:''}<div class="tday">${day}턴 / ${TDAYS}턴 · ${deploy?'배치 단계':turn===mine?'아군 차례':'적군 차례'}</div><div class="tsup">공격군 군량 ${fmt(foodA)} (턴당 -${useA()}) · 급료 턴당 금 ${payA()} (출발 성 금 ${fmt(P0.from.g)})<br>수비 성 식량 ${fmt(P0.to.f)} (턴당 -${useD()})</div><div class="twall">성벽 ${breached()?'<b style="color:#ff7a6a">무너짐</b>':`내구 ${fmt(wall)}/${fmt(wallMax)}`}<span><i style="width:${(100*wall/wallMax).toFixed(0)}%"></i></span></div><div>${info}</div>
       ${wallB?`<div class="tduel"><button data-wall="1">성벽 공격 (내구 ${fmt(wall)}/${fmt(wallMax)})</button></div>`:''}${duelT.length?`<div class="tduel">${duelT.map(e=>`<button data-duel="${e.id}">일기토 신청: ${e.o.n} (무력 ${e.o.w})</button>`).join('')}</div>`:''}<div class="tsum"><span style="color:${colA}">■</span> 공격 ${fmt(alive('A').reduce((s,u)=>s+u.tr,0))} (사기 ${avgMo('A')}) · <span style="color:${colD}">■</span> 수비 ${fmt(alive('D').reduce((s,u)=>s+u.tr,0))} (사기 ${avgMo('D')})</div><div class="tsum">선박(1척 ${BOAT}명): 공격군 대기 ${pool.A}척${lostB.A?` · 침몰 ${lostB.A}`:''} · 수비군 대기 ${pool.D}척${lostB.D?` · 침몰 ${lostB.D}`:''} — 배가 있으면 강·바다를 1칸씩 건넌다</div>
-      <div class="tlist">${['A','D'].map(sd=>`<div><b style="color:${sd==='A'?colA:colD}">${sd==='A'?'공격군':'수비군'}</b>${alive(sd).map(u=>`<button class="tli${u===sel?' on':''}" data-tl="${u.id}"><svg width="14" height="14" viewBox="0 0 10 10" style="vertical-align:-3px;background:${sd==='A'?colA:colD};border-radius:2px"><use href="#ic-${u.t}"/></svg> ${st(u).n} <span>${u.t==='r'||u.t==='q'?Math.max(1,Math.round(u.tr/100))+'대':fmt(u.tr)+'명'} · 사기 ${u.mo}</span></button>`).join('')}</div>`).join('')}</div>
+      <div class="tlist">${['A','D'].map(sd=>`<div><b style="color:${sd==='A'?colA:colD}">${sd==='A'?'공격군':'수비군'}</b>${alive(sd).map(u=>`<button class="tli${u===sel?' on':''}" data-tl="${u.id}"><svg width="14" height="14" viewBox="0 0 10 10" style="vertical-align:-3px;background:${sd==='A'?colA:colD};border-radius:2px"><use href="#ic-${u.t}"/></svg> ${st(u).n} <span>${u.t==='r'||u.t==='q'?Math.max(1,Math.round(u.tr/100))+'대':fmt(u.tr)+'명'}${u.inj?` <i class="inj">+부상 ${fmt(u.inj)}</i>`:''} · 사기 ${u.mo}</span></button>`).join('')}${injOf(sd)?`<small class="injt">부상병 ${fmt(injOf(sd))}명 (전투 뒤 회복)</small>`:''}</div>`).join('')}</div>
       <div class="tleg">${['b','g','x','k','r','q'].map(t=>`<span><svg width="14" height="14" viewBox="0 0 10 10" style="vertical-align:-3px;background:#555;border-radius:2px"><use href="#ic-${t}"/></svg> ${TUN[t]}</span>`).join('')}</div><div class="tleg" style="margin-top:4px">${['p','f','m','r','d','c'].map(t=>`<span><i style="background:${TER[t][3]}"></i>${TER[t][0]}${t==='m'?' (이동 2)':t==='r'?' (배 있으면 1칸씩, 없으면 이동력 모두)':''}</span>`).join('')}<span><i style="background:${TER.s[3]}"></i>바다 (배가 있어야 이동)</span></div>
       <div class="tlog">${log.slice(-5).map(x=>`<p>${x}</p>`).join('')}</div>`;
     $('tacwait').disabled=!sel||sel.done;
