@@ -266,6 +266,12 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;oversc
 input,textarea,select{-webkit-user-select:text;user-select:text}
 button{touch-action:manipulation}
 .dlgl{display:grid;gap:6px;margin:8px 0 12px}
+.trs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 8px}.trs div{background:#1b170f;border:1px solid #3a3222;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column}
+.trs small{color:#9a8c70;font-size:12px}.trs b{font-size:15px;color:#efe3c4}.trs i{font-style:normal;font-size:12px}.trs i.up{color:var(--ok)}.trs i.dn{color:#e0705a}
+.trl{max-height:42dvh;overflow:auto}.trr{display:grid;grid-template-columns:24px auto 1fr;gap:8px;align-items:baseline;padding:8px 2px;border-bottom:1px solid #2a2418;font-size:14px}
+.trr b{color:var(--gold2);white-space:nowrap}.trr em{font-style:normal;color:#e6dbc0;line-height:1.45}.trd{margin-top:8px}.trd summary{cursor:pointer;color:#b8a77e;font-size:13px;padding:4px 0}.trd .log{max-height:34dvh;overflow:auto}
+@media(max-width:520px){.trs{grid-template-columns:repeat(3,1fr)}}
+@media(max-height:500px){.trl{max-height:26dvh}.trs{margin-bottom:4px}.trs div{padding:3px 8px}.trr{padding:5px 2px}}
 .asrs{display:grid;grid-template-columns:28px auto 1fr;gap:10px;align-items:baseline;padding:10px 4px;border-bottom:1px solid #2a2418;font-size:15px}.asrs b{color:var(--gold2);white-space:nowrap}.asrs em{font-style:normal;color:#efe3c4}.asrs small{color:#9a8c70}
 .asrl{max-height:46dvh;overflow:auto;border-top:1px solid #3a3222}.asrl p{margin:0;padding:6px 2px;border-bottom:1px solid #2a2418;font-size:14px}.asrl p small{color:#9a8c70}.asrl p.good{color:var(--gold2)}.asrl p.dim{color:#8a8070}
 .city.dm{opacity:.38}.city.pk{cursor:pointer}.city .pkr{fill:none;stroke:#f2c94c;stroke-width:2.4}.city .pkr2{fill:none;stroke:#f2c94c;stroke-width:1.6;animation:pkp 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
@@ -1830,8 +1836,32 @@ function runDelegation(){
     const parts=[['무기',r.wp],['활',r.bw],['연노',r.xb],['말',r.hs],['농업',r.fa],['상업',r.co],['성벽',r.df],['민심',r.lo],['훈련',r.tr]].filter(x=>x[1]>0).map(([n,v])=>`${n} +${v}`);
     if(r.sn)parts.push(`탐색 ${r.sn}명${r.sg?` → 숨은 자금 금 ${fmt(r.sg)}`:r.it.length||r.hi.length||r.rj.length?'':' → 아무것도 찾지 못함'}`);if(r.it.length)parts.push(`보물 발견! ${r.it.join(', ')}`);if(r.hi.length)parts.push(`재야 장수 등용! ${r.hi.join(', ')}`);if(r.rj.length)parts.push(`${r.rj.join(', ')} 찾았으나 거절`);
     if(parts.length)S.log.push(`위임 · ${c.n} (${DLGM[m][0]}): ${parts.join(', ')}${r.g?` · 금 ${fmt(r.g)}`:''}${r.f?` · 식량 ${fmt(r.f)}`:''}`)}}
+// 새 턴 시작: 화면을 처음 상태로 (군주가 있는 성 선택, 명령 메뉴 처음, 지도 기본 배율)
+function homeState(){if(MP)mpEnd();closeSheet();actor=null;cat=null;infoN=null;
+  const rl=S.lords[S.pl],rc=rl&&S.offs.find(o=>o.n===rl.ruler&&o.l===S.pl&&!o.dead),cs=citiesOf(S.pl);
+  sel=(rc&&C(rc.c)&&C(rc.c).o===S.pl?rc.c:cs[0]?.n)||sel;render();vb.w=440;if(sel)centerOn(sel)}
+function myStat(){const cs=citiesOf(S.pl),sm=k=>cs.reduce((a,c)=>a+(c[k]||0),0);return {c:cs.length,t:sm('t'),g:sm('g'),f:sm('f'),o:S.offs.filter(o=>o.l===S.pl&&!o.dead).length}}
+// 지난달 기록을 항목별로 묶어 요약
+function turnReport(pre){const now=myStat(),strip=x=>String(x).replace(/<[^>]+>/g,''),L=S.log.map(x=>({h:x,t:strip(x)}));
+  const dl=(a,b)=>{const d=a-b;return d?`<i class="${d>0?'up':'dn'}">${d>0?'+':'−'}${fmt(Math.abs(d))}</i>`:''};
+  const stat=`<div class="trs">${[['성',now.c,pre.c],['장수',now.o,pre.o],['병력',now.t,pre.t],['금',now.g,pre.g],['식량',now.f,pre.f]].map(([k,a,b])=>`<div><small>${k}</small><b>${fmt(a)}</b>${dl(a,b)}</div>`).join('')}</div>`;
+  const used=new Set(),take=f=>L.filter((x,i)=>{if(used.has(i)||!f(x.t))return false;used.add(i);return true});
+  const hit=take(t=>/아군 .+ 공격 →/.test(t)),cap=take(t=>/차지했다/.test(t)),fall=take(t=>/멸망했다/.test(t)),
+    dip=take(t=>/동맹|정전|첩자|사신|외교/.test(t)),off=take(t=>/떠났다|합류|재야|등용|배신|투항/.test(t)),
+    evt=take(t=>/수확|메뚜기|역병|풍년|군량 부족/.test(t)),dlg=take(t=>/^위임 ·/.test(t)),etc=L.filter((x,i)=>!used.has(i));
+  const rows=[];const row=(ic,lb,v)=>rows.push(`<div class="trr"><span>${ic}</span><b>${lb}</b><em>${v}</em></div>`);
+  if(hit.length){const v=hit.map(({t})=>{const m=t.match(/아군 (\S+?)(?:을|를) 공격 → (\S+)/);return m?`${m[1]} <span class="${m[2].startsWith('격퇴')?'win':'lose'}">${m[2].startsWith('격퇴')?'격퇴':'함락'}</span>`:t}).join(', ');row('⚔',`적의 공격 ${hit.length}회`,v)}
+  if(cap.length||fall.length){const g={};cap.forEach(({t})=>{const m=t.match(/^(.+?)이\(가\) (.+?)(?:을|를) 차지했다/);if(m)(g[m[1]]=g[m[1]]||[]).push(m[2])});
+    row('🏯',`세력 변동 ${cap.length}곳`,[...Object.entries(g).map(([l,a])=>`${l}→${a.join('·')}`),...fall.map(({t})=>`<span class="lose">${t.replace(/\.$/,'')}</span>`)].join(', ')||'—')}
+  if(dip.length)row('🤝',`외교 ${dip.length}건`,dip.map(x=>x.h).join(' / '));
+  if(off.length)row('👤',`장수 ${off.length}건`,off.map(x=>x.h).join(' / '));
+  if(evt.length)row('🌾',`사건 ${evt.length}건`,evt.map(x=>x.h).join(' / '));
+  if(dlg.length)row('🏛',`위임 ${dlg.length}개 성`,dlg.map(({t})=>t.match(/^위임 · (\S+)/)?.[1]).filter(Boolean).join('·')+' 내정 진행');
+  if(etc.length)row('·',`기타 ${etc.length}건`,etc.map(x=>x.h).join(' / '));
+  if(!rows.length)row('·','조용한 한 달','큰 일이 없었다');
+  return stat+`<div class="trl">${rows.join('')}</div>`+(S.log.length?`<details class="trd"><summary>자세히 보기 (${S.log.length}건)</summary><div class="log">${S.log.map(x=>`<p>${x}</p>`).join('')}</div></details>`:'')}
 async function endTurn(){
-  if(!S||S.over||busy)return;busy=true;closeSheet();S.log=[];try{runDelegation()}catch(e){console.error(e)}
+  if(!S||S.over||busy)return;busy=true;closeSheet();if(MP)mpEnd();const pre=myStat();S.log=[];try{runDelegation()}catch(e){console.error(e)}
   try{await ai()}finally{busy=false}
   let harvest=0,starve=[];
   for(const c of Object.values(S.cities)){if(!c.o)continue;const k=0.5+c.lo/200;
@@ -1867,12 +1897,11 @@ async function endTurn(){
       else{o.l='';o.loy=0;if(was===S.pl)S.log.push(`<span class=lose>${j(o.n,'이','가')} 불만을 품고 재야로 떠났다.</span>`)}}}
   mkStep();
   S.m++;if(S.m>12){S.m=1;S.y++}
-  S.offs.forEach(o=>o.done=false);actor=null;
-  if(C(sel).o!==S.pl){const m=citiesOf(S.pl)[0];if(m)sel=m.n}
-  render();save(true);autoSave();
+  S.offs.forEach(o=>o.done=false);
+  homeState();save(true);autoSave();
   if(S.unified&&!S.endShown&&citiesOf(S.pl).length===CITY.length){S.endShown=true;S.over=true;save(true);busy=false;showEnding();return}
   if(checkEnd())return;
-  if(S.log.length)await ask(`${S.y}년 ${S.m}월 보고`,`<div class="log">${S.log.map(x=>`<p>${x}</p>`).join('')}</div>`,[['ok','확인',true]]);
+  await ask(`${S.y}년 ${S.m}월 · 지난달 요약`,turnReport(pre),[['ok','이번 달 시작',true]]);homeState();
   for(const [id,t] of props.slice(0,1)){
     const q=await ask(`${lname(id)}의 사신`,`<p>${lname(id)}이(가) ${t==='ally'?'동맹을 맺자고':'6개월 정전을 하자고'} 제안해 왔다.</p><p>${relTag(id)}</p>`,[['y','수락',true],['n','거절']]);
     const r=relOf(id);if(q.id==='y'){if(t==='ally'){r.ally=true;r.truce=0}else r.truce=6;addRel(id,5);toast(t==='ally'?'동맹 성립':'정전 성립')}else addRel(id,-8);
