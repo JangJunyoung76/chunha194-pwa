@@ -113,6 +113,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #ending .ecred{color:var(--mut);font-size:12px;margin:16px 0 10px}#ending .ebtn{display:flex;gap:10px;justify-content:center}#ending .ebtn button{min-width:150px}
 @media (max-width:640px){#ending .estat{grid-template-columns:repeat(3,minmax(0,1fr))}#ending h1{font-size:34px}}
 .fog{background:var(--pn);border:1px dashed var(--ln);border-radius:12px;padding:12px 14px;margin:8px 0}.fog b{font-family:'Gowun Batang',serif;font-size:17px}.fog p{margin:6px 0 0;font-size:14px;color:var(--mut)}.fog p b{font-family:inherit;font-size:inherit;color:var(--ink)}
+.oit{display:inline-flex;gap:2px;vertical-align:-4px;margin-left:3px}.oit img{width:18px;height:18px;border-radius:4px;object-fit:cover;border:1px solid #b08d4a;background:#1b170f}.oit i{font-style:normal;font-size:12px;width:18px;height:18px;display:inline-grid;place-items:center;border-radius:4px;border:1px solid #b08d4a;background:#2a2316}.oit em{font-style:normal;font-size:11px;color:var(--gold2);align-self:center}
+.bst{color:#f2c94c!important;font-weight:800}.oc-bars i b.bb{background:linear-gradient(90deg,#b08d4a,#f2c94c)}
 .gem{font-style:normal;font-size:11px;background:#8a6a1c;color:#fff3d6;border-radius:4px;padding:0 4px;vertical-align:2px}
 .itl{display:grid;gap:6px;margin-top:8px}.itl div{background:var(--bg);border-radius:10px;padding:8px 10px}.itl small{display:block;color:var(--mut);font-size:12px}
 .sortb{display:flex;gap:4px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
@@ -428,6 +430,10 @@ const IK={w:'무력',i:'지력',p:'정치',ch:'매력',ls:'통솔'};
 const ibon=b=>Object.entries(b).map(([k,v])=>`${IK[k]}+${v}`).join(' ');
 function initItems(){if(!S.items)S.items={};ITEMS.forEach(([n,,,own])=>{if(S.items[n])return;if(own[0]==='@')S.items[n]={o:'',c:own.slice(1)};else{const o=S.offs.find(x=>x.n===own&&!x.dead);S.items[n]=o?{o:o.n,c:''}:{o:'',c:o?o.c:'낙양'}}});S.offs.forEach(applyItems)}
 const itemsOf=o=>ITEMS.filter(([n])=>S.items&&S.items[n]&&S.items[n].o===o.n);
+// 보물로 오른 능력치는 금색으로
+function sv(o,k,lab,sp=''){const d=o.b?o[k]-o.b[k]:0;return d>0?`<b class="bst" title="보물 +${d}">${lab}${sp}${o[k]}</b>`:`${lab}${sp}${o[k]}`}
+// 장수 이름 옆 보물 작은 그림
+function itTh(o){const its=itemsOf(o);if(!its.length)return '';return ` <span class="oit">${its.slice(0,3).map(([n,t])=>typeof ITIMG!=='undefined'&&ITIMG[n]?`<img src="items/${ITIMG[n]}" alt="${n}" title="${n}">`:`<i title="${n}">${(typeof ITIC!=='undefined'&&ITIC[t])||'✦'}</i>`).join('')}${its.length>3?`<em>+${its.length-3}</em>`:''}</span>`}
 function applyItems(o){if(!o.b)o.b={w:o.w,i:o.i,p:o.p,ch:o.ch,ls:o.ls};for(const k in IK)o[k]=o.b[k];itemsOf(o).forEach(([,,b])=>{for(const k in b)o[k]=Math.min(110,o[k]+b[k])})}
 function giveItem(n,o){const prev=S.offs.find(x=>x.n===S.items[n].o);S.items[n]={o:o.n,c:''};if(prev)applyItems(prev);applyItems(o)}
 function dropItems(o,city){itemsOf(o).forEach(([n])=>S.items[n]={o:'',c:city});applyItems(o)}
@@ -763,7 +769,7 @@ function panel(){
   <div class="st">${st.map(([k,v])=>`<div><small>${k}</small><b>${typeof v==='number'?fmt(v):v}</b></div>`).join('')}</div>`;
   const shown=infoN&&os.find(o=>o.n===infoN);
   let offH=`<div class="lab" style="margin-top:14px">${mine?'명령할 장수 선택':'주둔 장수 (눌러서 정보 보기)'}</div>${shown?offCard(shown):''}${os.length>1?sortBar():''}
-  <div class="offs">${os.length?os.map(o=>`<button class="off ${o.n===infoN||o.n===actor?'on':''} ${o.done?'dn':''}" data-o="${o.n}">${face(o,36)}<span>${o.n}${S.lords[o.l].ruler===o.n?' (군주)':''}${itemsOf(o).length?` <i class="gem">보${itemsOf(o).length}</i>`:''}<small>무${o.w} 지${o.i} 정${o.p}${o.done?' 완료':''}</small><small>매${o.ch} 통${o.ls} 충${S.lords[o.l].ruler===o.n?'-':o.loy}</small></span></button>`).join(''):'<span class="hint">없음</span>'}</div>`;
+  <div class="offs">${os.length?os.map(o=>`<button class="off ${o.n===infoN||o.n===actor?'on':''} ${o.done?'dn':''}" data-o="${o.n}">${face(o,36)}<span>${o.n}${S.lords[o.l].ruler===o.n?' (군주)':''}${itTh(o)}<small>${sv(o,'w','무')} ${sv(o,'i','지')} ${sv(o,'p','정')}${o.done?' 완료':''}</small><small>${sv(o,'ch','매')} ${sv(o,'ls','통')} 충${S.lords[o.l].ruler===o.n?'-':o.loy}</small></span></button>`).join(''):'<span class="hint">없음</span>'}</div>`;
   if(mine){
     const CT=CATS.find(x=>x[0]===cat);
     h+=`<div class="mhead"><span>명 령</span></div>`+(CT?`<div class="subh"><button data-cat="" class="back">‹ 분류</button><b>${CT[1]}</b></div><div class="cmds sub">${CT[2].map(k=>{if(k[0]==='#'){const [n,d]=XB_[k];return `<button data-x="${k.slice(1)}">${n}<small>${k==='#tax'?`현재 ${c.tax}%`:k==='#mkt'?`쌀 ${price('r')} · 무기 ${price('w')}`:k==='#itm'?`보물 ${offsIn(c).reduce((a,o)=>a+itemsOf(o).length,0)}개`:d}</small></button>`}const [,n,d]=CMDS.find(x=>x[0]===k);return `<button data-k="${k}" ${free0?'':'disabled'}>${n}<small>${d}</small></button>`}).join('')}</div>`
@@ -781,7 +787,7 @@ function offCard(o){if(!o)return'';const l=o.l,rl=l&&S.lords[l]&&S.lords[l].rule
     <div class="oc-sub">${o.c?`${o.c} 주둔`:'위치 미상'}${l===S.pl&&!rl?(o.done?' · 이번 달 명령 완료':' · 명령 대기'):''}</div>`;
   const X=`<button class="oc-x" data-ocx="1" aria-label="장수 정보 닫기" title="닫기">✕</button>`;
   if(!vis)return `<div class="ocard">${X}${face(o,88)}<div class="oc-b">${head}<p class="hint" style="margin:4px 0 0">능력과 내력은 알 수 없다. 이 세력에 첩자를 심으면 볼 수 있다.</p></div></div>`;
-  const row=(k,key)=>{const v=o[key],b=o.b?o.b[key]:v,d=v-b;return `<span>${k}</span><i><b style="width:${Math.min(100,v/1.1)}%"></b></i><em>${v}${d>0?` <small>(+${d})</small>`:''}</em>`};
+  const row=(k,key)=>{const v=o[key],b=o.b?o.b[key]:v,d=v-b;return `<span>${k}</span><i><b class="${d>0?'bb':''}" style="width:${Math.min(100,v/1.1)}%"></b></i><em class="${d>0?'bst':''}">${v}${d>0?` <small>(+${d})</small>`:''}</em>`};
   const loy=rl?'':`<span>충성</span><i><b class="${o.loy<50?'lo':''}" style="width:${Math.min(100,o.loy)}%"></b></i><em>${o.loy}</em>`;
   const tags=[`특기 ${apt?TUN[apt]:'없음'}`,`지휘 한도 ${fmt(ucap(o))}명`];
   return `<div class="ocard">${X}${face(o,88)}<div class="oc-b">${head}<div class="oc-bars">${row('무력','w')}${row('지력','i')}${row('정치','p')}${row('매력','ch')}${row('통솔','ls')}${loy}</div>
@@ -1253,7 +1259,8 @@ function arcadeDuel(me,foe){return new Promise(res=>{
   function drawSparks(){for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.x+=s.vx;s.y+=s.vy;s.vy+=.35;s.l--;if(s.l<=0){sparks.splice(i,1);continue}cx.strokeStyle=s.c;cx.lineWidth=2;cx.beginPath();cx.moveTo(s.x,s.y);cx.lineTo(s.x-s.vx*2,s.y-s.vy*2);cx.stroke()}}
   function bar(x,w,F,right){const px=right?x+w-50:x;cx.fillStyle='#0008';cx.fillRect(px-2,16,54,54);if(F.pre.img)cx.drawImage(F.pre.img,px,18,50,50);cx.strokeStyle='#f3e3b0';cx.lineWidth=1.5;cx.strokeRect(px,18,50,50);if(right)w-=58;else{x+=58;w-=58}cx.fillStyle='#0008';cx.fillRect(x,18,w,18);cx.fillStyle=F.hp>30?'#e8a23a':'#ff5a4a';const v=w*F.hp/100;cx.fillRect(right?x+w-v:x,18,v,18);
     cx.strokeStyle='#f3e3b0';cx.strokeRect(x,18,w,18);cx.fillStyle='#0008';cx.fillRect(x,40,w,7);cx.fillStyle=F.g>=100?'#7fd1ff':'#4f8db0';const g=w*F.g/100;cx.fillRect(right?x+w-g:x,40,g,7);
-    cx.fillStyle='#fff';cx.font='700 15px "Noto Sans KR",sans-serif';cx.textAlign=right?'right':'left';cx.fillText(`${F.o.n} 무력 ${F.o.w}`,right?x+w:x,66)}
+    cx.fillStyle='#fff';cx.font='700 15px "Noto Sans KR",sans-serif';cx.textAlign=right?'right':'left';cx.fillText(`${F.o.n} 무력 ${F.o.w}`,right?x+w:x,66);
+    {const ws=itemsOf(F.o).filter(it=>it[1]==='무기'||it[1]==='명마').map(it=>`${ITIC[it[1]]} ${it[0]}`).join('  ');if(ws){cx.font='700 13px "Noto Sans KR",sans-serif';cx.lineWidth=3;cx.strokeStyle='#000a';cx.strokeText(ws,right?x+w:x,84);cx.fillStyle='#f2c94c';cx.fillText(ws,right?x+w:x,84)}}}
   const BG=(()=>{const W=WW;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
     const nz=(x,f,o)=>Math.sin(x/f+o)*.5+Math.sin(x/(f*.43)+o*1.7)*.3+Math.sin(x/(f*.17)+o*3.1)*.2;
     let s=g.createLinearGradient(0,0,0,300);s.addColorStop(0,'#4e7fa8');s.addColorStop(.5,'#9fbccb');s.addColorStop(1,'#e9e1c4');g.fillStyle=s;g.fillRect(0,0,W,H);
@@ -2016,7 +2023,7 @@ function menu(){
 }
 let rosAll=false;
 function roster(){const all=S.offs.filter(o=>!o.dead&&(rosAll||o.l===S.pl)),os=osort?sortOffs(all):[...all].sort((a,b)=>(b.w+b.i+b.p)-(a.w+a.i+a.p));
-  sheet(`장수 목록 · ${os.length}명`,`<div class="sortb"><button data-ra="0" class="${rosAll?'':'on'}">아군 장수</button><button data-ra="1" class="${rosAll?'on':''}">모든 장수</button></div>${sortBar()}<div class="ros">${os.map(o=>`<div>${face(o,64)}<span><b>${o.n}</b>${rosAll?` <small style="display:inline">${o.l?lname(o.l):'재야'}</small>`:''}${seen(o.l)?`<small>무력 ${o.w} · 지력 ${o.i} · 정치 ${o.p}</small><small>매력 ${o.ch} · 통솔 ${o.ls} · 충성 ${o.l&&S.lords[o.l].ruler===o.n?'군주':o.loy}</small><small>${o.c}${itemsOf(o).length?' · '+itemsOf(o).map(x=>x[0]).join(', '):''}</small>`:'<small>능력·위치 미상 (첩보 필요)</small>'}<button data-ph="${o.n}" class="phb">사진 바꾸기</button></span></div>`).join('')}</div><p class="hint">기본 얼굴은 무료 공개 아바타 Lorelei(디자이너 Lisa Wischofsky, CC0 퍼블릭 도메인, DiceBear로 생성)이고 장수마다 모두 다르다. 의복은 나라별로 직접 그렸다. '사진 바꾸기'로 원하는 사진을 넣을 수 있다.</p>`);
+  sheet(`장수 목록 · ${os.length}명`,`<div class="sortb"><button data-ra="0" class="${rosAll?'':'on'}">아군 장수</button><button data-ra="1" class="${rosAll?'on':''}">모든 장수</button></div>${sortBar()}<div class="ros">${os.map(o=>`<div>${face(o,64)}<span><b>${o.n}</b>${rosAll?` <small style="display:inline">${o.l?lname(o.l):'재야'}</small>`:''}${seen(o.l)?`<small>${sv(o,'w','무력',' ')} · ${sv(o,'i','지력',' ')} · ${sv(o,'p','정치',' ')}</small><small>${sv(o,'ch','매력',' ')} · ${sv(o,'ls','통솔',' ')} · 충성 ${o.l&&S.lords[o.l].ruler===o.n?'군주':o.loy}</small><small>${o.c}${itemsOf(o).length?' · '+itemsOf(o).map(x=>x[0]).join(', '):''}</small>`:'<small>능력·위치 미상 (첩보 필요)</small>'}<button data-ph="${o.n}" class="phb">사진 바꾸기</button></span></div>`).join('')}</div><p class="hint">기본 얼굴은 무료 공개 아바타 Lorelei(디자이너 Lisa Wischofsky, CC0 퍼블릭 도메인, DiceBear로 생성)이고 장수마다 모두 다르다. 의복은 나라별로 직접 그렸다. '사진 바꾸기'로 원하는 사진을 넣을 수 있다.</p>`);
   $('sh').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{setSort(b.dataset.sort);roster()});
   $('sh').querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{rosAll=b.dataset.ra==='1';roster()});
   $('sh').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>photoSheet(S.offs.find(x=>x.n===b.dataset.ph)))}
