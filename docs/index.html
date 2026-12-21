@@ -1562,8 +1562,14 @@ function mkStacks(comp,offs,side,cells,sg){const out=[];let oi=0;
 function mkUnits(list,side,cells,sg){const out=[];
   if(sg){if(sg.r)out.push({t:'r',tr:sg.r*100,tr0:sg.r*100,side,mach:sg.r,o:null});if(sg.c)out.push({t:'q',tr:sg.c*100,tr0:sg.c*100,side,mach:sg.c,o:null})}
   list.forEach(x=>out.push({t:x.t,tr:x.tr,tr0:x.tr,side,o:x.o||null}));
-  while(out.length>11){let bs=null;for(let a=0;a<out.length;a++)for(let b=a+1;b<out.length;b++){const p=out[a],q=out[b];if(p.t!==q.t||p.mach||q.mach||(p.o&&q.o))continue;if(!bs||p.tr+q.tr<bs[2])bs=[a,b,p.tr+q.tr]}
-    if(!bs){const k=out.findIndex((u,i)=>i>=11);out.splice(11);break}const p=out[bs[0]],q=out[bs[1]];p.tr+=q.tr;p.tr0=p.tr;p.o=p.o||q.o;out.splice(bs[1],1)}
+  // 한 편 최대 부대 수: 배치 칸 수 안에서 24부대까지. 넘치면 합치되 병력은 절대 버리지 않는다
+  const CAP=Math.max(11,Math.min(24,cells.length));
+  while(out.length>CAP){let bs=null;for(let a=0;a<out.length;a++)for(let b=a+1;b<out.length;b++){const p=out[a],q=out[b];if(p.t!==q.t||p.mach||q.mach||(p.o&&q.o))continue;if(!bs||p.tr+q.tr<bs[2])bs=[a,b,p.tr+q.tr]}
+    if(!bs){// 장수 부대끼리만 남았으면: 가장 작은 부대의 병력을 같은 병종(없으면 가장 큰) 부대에 넘긴다
+      let si=-1;out.forEach((u,i)=>{if(!u.mach&&(si<0||u.tr<out[si].tr))si=i});if(si<0){out.splice(CAP);break}
+      const s=out[si];let ti=-1;out.forEach((u,i)=>{if(i!==si&&!u.mach&&(ti<0||(u.t===s.t)>(out[ti].t===s.t)||((u.t===s.t)===(out[ti].t===s.t)&&u.tr>out[ti].tr)))ti=i});if(ti<0){out.splice(CAP);break}
+      out[ti].tr+=s.tr;out[ti].tr0=out[ti].tr;out.splice(si,1);continue}
+    const p=out[bs[0]],q=out[bs[1]];p.tr+=q.tr;p.tr0=p.tr;p.o=p.o||q.o;out.splice(bs[1],1)}
   out.sort((a,b)=>(a.t==='r'||a.t==='q')-(b.t==='r'||b.t==='q')||(!!b.o-!!a.o)||b.tr-a.tr);
   out.forEach((u,ix)=>{const c=cells[ix%cells.length];u.i=c[0];u.j=c[1];u.bank=0;u.mvd=true;u.done=false;u.id=side+ix});return out}
 function tactical(P0){bgmPush('chuljin');return tactical0(P0).finally(bgmPop)}
