@@ -740,8 +740,8 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 $('zi').onclick=()=>zoomAt(1/1.3);$('zo').onclick=()=>zoomAt(1.3);$('zh').onclick=()=>{if(sel)centerOn(sel)};
 
 /* ---------- 패널 ---------- */
-const CATS=[['move','이동',['mov','trn']],['mil','군사',['atk','con','tra','ship','xbw','siege']],['hr','인사',['srch','#asr','rew','#itm']],['dip','외교',['dip']],['info','정보',['#city','#ov','#ros','#tre']],['dev','내정',['fa','co','df','alm','dist','#tax','#dlg']],['plot','계략',['spy','hire']],['mkt','상인',['#mkt']]];
-const XB_={'#dlg':['위임','자동 내정'],'#asr':['전원 탐색','남은 장수'],'#itm':['보물 관리','장수 간 보물'],'#city':['도시 정보','이 성 현황'],'#ov':['세력 현황','각국 판도'],'#ros':['장수 목록','능력 정렬'],'#tre':['보물 목록','천하 보물'],'#tax':['세율 조정','세수·민심'],'#mkt':['상인과 거래','쌀·무기·금']};
+const CATS=[['move','이동',['mov','trn']],['mil','군사',['atk','con','tra','ship','xbw','#bpr','siege']],['hr','인사',['srch','#asr','rew','#itm']],['dip','외교',['dip']],['info','정보',['#city','#ov','#ros','#tre']],['dev','내정',['fa','co','df','alm','dist','#tax','#dlg']],['plot','계략',['spy','hire']],['mkt','상인',['#mkt']]];
+const XB_={'#dlg':['위임','자동 내정'],'#asr':['전원 탐색','남은 장수'],'#bpr':['일괄 생산','연노·선박'],'#itm':['보물 관리','장수 간 보물'],'#city':['도시 정보','이 성 현황'],'#ov':['세력 현황','각국 판도'],'#ros':['장수 목록','능력 정렬'],'#tre':['보물 목록','천하 보물'],'#tax':['세율 조정','세수·민심'],'#mkt':['상인과 거래','쌀·무기·금']};
 let cat=null,showSt=false;
 const CMDS=[['fa','개간','금 50'],['co','상업','금 50'],['df','성벽','금 60'],['con','징병','금'],['tra','훈련','무료'],['alm','시혜','식량 200'],['dist','배포','식량·금→민심'],['srch','탐색','인재·자금'],['mov','이동','장수·병력'],['trn','수송','물자·병력'],['atk','출진','공격'],['dip','외교','타 세력'],['rew','포상','최대 10명'],['hire','등용','타국 장수'],['spy','첩보','6개월 정보'],['ship','조선','금 60·선박'],['xbw','연노 제작','삼국 전용'],['siege','공성병기','충차·투석기']];
 const seen=l=>!l||l===S.pl||!!(S.spy&&S.spy[l]>0)||!!(S.rel&&S.rel[l]&&S.rel[l].ally);
@@ -801,7 +801,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.o){const n=b.dataset.o,c=C(sel),o=S.offs.find(x=>x.n===n);infoN=infoN===n?null:n;if(c&&c.o===S.pl)actor=infoN&&o&&!o.done?n:null;panel();return}
   if(b.dataset.cat!=null){if(b.dataset.cat==='mkt')return market(C(sel));cat=b.dataset.cat||null;panel();return}
   if(b.dataset.x){const x=b.dataset.x,c=C(sel);
-    if(x==='dlg')return dlgSheet(c);if(x==='asr')return allSearchSheet(c);if(x==='tax')return taxSheet(c);if(x==='mkt')return market(c);if(x==='itm')return itemSheet(c);if(x==='ros')return roster();if(x==='tre')return treasures();
+    if(x==='dlg')return dlgSheet(c);if(x==='asr')return allSearchSheet(c);if(x==='bpr')return bulkSheet(c);if(x==='tax')return taxSheet(c);if(x==='mkt')return market(c);if(x==='itm')return itemSheet(c);if(x==='ros')return roster();if(x==='tre')return treasures();
     if(x==='ov')return sheet('세력 현황',overview());if(x==='rest')return $('bEnd').click();
     if(x==='city')return sheet(`도시 정보 · ${c.n}`,cityInfo(c));}
   if(b.dataset.tax)return taxSheet(C(sel));
@@ -964,6 +964,29 @@ function searchOne(o,c){const hid=ITEMS.filter(([n])=>S.items[n]&&S.items[n].c==
     return {t:'rej',name:f.n,msg:`${j(f.n,'을','를')} 찾았으나 거절당했다`}}
   if(Math.random()<0.4){const v=rnd(30,120);c.g+=v;return {t:'gold',v,msg:`숨은 자금 금 ${v} 발견`}}
   return {t:'none',msg:'아무것도 찾지 못했다'}}
+// 연노·선박 일괄 생산: 여러 성, 여러 장수를 한 번에
+const xbMake=o=>Math.round((o.i+o.p)*1.5+rnd(40,90)),btMake=o=>Math.round(o.p/15+o.ls/20+rnd(3,6));
+const BPR={xb:{n:'연노',u:'개',g:80,ok:c=>XBC.includes(c.n),sc:o=>o.i+o.p,mk:xbMake},bt:{n:'선박',u:'척',g:60,ok:c=>adj(c.n).some(n=>isRiv(c.n,n)),sc:o=>o.p/15+o.ls/20,mk:btMake}};
+// 누가 무엇을 만들지 정한다 (능력 높은 장수부터, 두 가지면 번갈아, 최소 보유 금은 남긴다)
+function bprPlan(cs,ks,per,keep){const P=[];for(const c of cs){fixU(c);const K=ks.filter(k=>BPR[k].ok(c)),os=offsIn(c).filter(o=>!o.done);let g=c.g,n=0;
+    while(K.length&&os.length&&n<per){let k=K[n%K.length];if(g-BPR[k].g<keep){k=K.find(x=>g-BPR[x].g>=keep);if(!k)break}
+      let b=0;os.forEach((o,i)=>{if(BPR[k].sc(o)>BPR[k].sc(os[b]))b=i});P.push({c,o:os.splice(b,1)[0],k});g-=BPR[k].g;n++}}return P}
+function bulkSheet(c){const all=citiesOf(S.pl).filter(x=>BPR.xb.ok(x)||BPR.bt.ok(x)),left=x=>offsIn(x).filter(o=>!o.done).length;
+  if(!all.length)return toast('연노나 선박을 만들 수 있는 성이 없다 (연노: 국내성·위례성·금성, 선박: 강에 닿은 성)');
+  if(!all.some(left))return toast('만들 수 있는 성에 이번 달 명령할 수 있는 장수가 없다');
+  const here=all.includes(c)&&left(c)>0,can=k=>all.filter(BPR[k].ok),nx=can('xb').length,nb=can('bt').length,mx=Math.max(...all.map(left));
+  const read=()=>({cs:(document.querySelector('input[name=bpa]:checked')||{}).value==='c'?[c]:all,ks:['xb','bt'].filter(k=>$('bp_'+k).checked),per:+$('bpn').value,keep:+$('bpk').value});
+  sheet('일괄 생산',`<p class="hint" style="margin-top:0">남은 장수를 능력이 높은 순서로 생산에 보낸다. 생산한 장수는 이번 달 다른 명령을 할 수 없다.</p>
+    <div class="dlgl"><label class="dlgo"><input type="checkbox" id="bp_xb" ${nx?(!here||BPR.xb.ok(c)?'checked':''):'disabled'}><b>연노</b><small>장수 1명당 금 80 · ${nx?`${nx}개 성에서 생산`:'만들 수 있는 성 없음'}</small></label>
+    <label class="dlgo"><input type="checkbox" id="bp_bt" ${nb&&!nx||nb&&here&&BPR.bt.ok(c)&&!BPR.xb.ok(c)?'checked':nb?'':'disabled'}><b>선박</b><small>장수 1명당 금 60 · ${nb?`${nb}개 성에서 생산`:'만들 수 있는 성 없음'}</small></label></div>
+    <div class="dlgl" style="margin-top:8px"><label class="dlgo"><input type="radio" name="bpa" value="a" checked><b>모든 아군 성</b><small>생산할 수 있는 ${all.length}개 성</small></label><label class="dlgo"><input type="radio" name="bpa" value="c" ${here?'':'disabled'}><b>${c.n}만</b><small>${all.includes(c)?`남은 장수 ${left(c)}명`:'생산할 수 없는 성'}</small></label></div>
+    ${slider('bpn','성마다 보낼 장수 수 (최대)',mx,1,mx)}${slider('bpk','성마다 남겨 둘 금',3000,50,300)}<p id="bpi" style="margin:8px 0 0"></p>`,'생산',()=>{
+      const q=read(),P=bprPlan(q.cs,q.ks,q.per,q.keep);if(!P.length)return toast(q.ks.length?'생산할 수 있는 장수나 금이 없다':'연노나 선박을 고르라');
+      const T={xb:0,bt:0},by={};let g=0;for(const {c:x,o,k} of P){const v=BPR[k].mk(o);x.g-=BPR[k].g;g+=BPR[k].g;x[k]+=v;o.done=true;T[k]+=v;const b=by[x.n]=by[x.n]||{xb:0,bt:0,n:0};b[k]+=v;b.n++}
+      const tx=t=>['xb','bt'].filter(k=>t[k]).map(k=>`${BPR[k].n} ${fmt(t[k])}${BPR[k].u}`).join(' · ');actor=null;closeSheet();S.log.push(`일괄 생산 (${P.length}명, 금 ${fmt(g)}): ${tx(T)}`);render();save(true);
+      sheet('일괄 생산 결과',`<p class="hint" style="margin-top:0">장수 ${P.length}명 · 금 ${fmt(g)} 사용</p><p><b>${tx(T)}</b></p><div class="asrl">${Object.entries(by).map(([n,b])=>`<p><b>${n}</b> <small>${b.n}명</small> — ${tx(b)}</p>`).join('')}</div>`,'확인',()=>closeSheet())},
+    ()=>{const q=read(),P=bprPlan(q.cs,q.ks,q.per,q.keep),g=P.reduce((a,p)=>a+BPR[p.k].g,0),cnt=k=>P.filter(p=>p.k===k).length;
+      $('bpi').innerHTML=P.length?`장수 <b>${P.length}명</b> (${['xb','bt'].filter(cnt).map(k=>`${BPR[k].n} ${cnt(k)}명`).join(' · ')}) · 금 <b>${fmt(g)}</b> 사용`:q.ks.length?'고른 조건으로 생산할 수 있는 장수나 금이 없다':'만들 것을 고르라'})}
 // 남은 장수 전원 탐색
 function allSearchSheet(c){const left=x=>offsIn(x).filter(o=>!o.done),n1=left(c).length,cs=citiesOf(S.pl),nA=cs.reduce((t,x)=>t+left(x).length,0);
   if(!nA)return toast('이번 달 명령할 수 있는 장수가 없다');
@@ -1036,8 +1059,8 @@ function cmd(k){
       const k2=$('sgt').value,n=+$('sgn').value,cost=n*SGC[k2][1];if(!n)return;if(c.g<cost)return toast('금이 부족하다');c.g-=cost;c[k2]=(c[k2]||0)+n;closeSheet();done(`${o.n}: ${SGC[k2][0]} ${n}대 제작 (보유 ${c[k2]}대)`)},
       ()=>{const k2=$('sgt').value,mx=Math.min(cap,Math.floor(c.g/SGC[k2][1])),d=$('sgx');if(d.dataset.k!==k2){d.dataset.k=k2;d.innerHTML=slider('sgn',`수량 (이번에 최대 ${mx}대)`,mx,1,Math.min(1,mx))}
         $('sgi').textContent=`금 ${fmt((+$('sgn').value||0)*SGC[k2][1])} · 보유 충차 ${c.rm||0}대, 투석기 ${c.ct||0}대. 정치와 지력이 높을수록 한 번에 많이 만든다.`});}
-  else if(k==='xbw'){if(!XBC.includes(c.n))return toast('연노는 고구려 국내성, 백제 위례성, 신라 금성에서만 만들 수 있다');if(c.g<80)return toast('금이 부족하다');c.g-=80;const v=Math.round((o.i+o.p)*1.5+rnd(40,90));c.xb+=v;done(`${o.n}: 연노 ${fmt(v)}개 제작 (보유 ${fmt(c.xb)})`)}
-  else if(k==='ship'){if(!adj(c.n).some(n=>isRiv(c.n,n)))return toast('강에 닿은 성에서만 배를 만들 수 있다');if(c.g<60)return toast('금이 부족하다');c.g-=60;const v=Math.round(o.p/15+o.ls/20+rnd(3,6));c.bt+=v;done(`${o.n}: 선박 ${v}척 건조 (보유 ${c.bt}척)`)}
+  else if(k==='xbw'){if(!XBC.includes(c.n))return toast('연노는 고구려 국내성, 백제 위례성, 신라 금성에서만 만들 수 있다');if(c.g<80)return toast('금이 부족하다');c.g-=80;const v=xbMake(o);c.xb+=v;done(`${o.n}: 연노 ${fmt(v)}개 제작 (보유 ${fmt(c.xb)})`)}
+  else if(k==='ship'){if(!adj(c.n).some(n=>isRiv(c.n,n)))return toast('강에 닿은 성에서만 배를 만들 수 있다');if(c.g<60)return toast('금이 부족하다');c.g-=60;const v=btMake(o);c.bt+=v;done(`${o.n}: 선박 ${v}척 건조 (보유 ${c.bt}척)`)}
   else if(k==='rew'){const ts=offsIn(c).filter(x=>S.lords[x.l].ruler!==x.n);if(!ts.length)return toast('포상할 신하가 없다');if(c.g<50)return toast('금이 부족하다');
     const lst=ts.sort((a,b)=>a.loy-b.loy),pre=lst.filter(x=>x.loy<90).slice(0,Math.min(10,Math.max(1,Math.floor(c.g/100))));
     const gain=(t,g)=>Math.max(1,Math.round(g/12*(0.6+o.ch/200)*(t.loy>90?.4:1)));
