@@ -254,6 +254,8 @@ h3{color:var(--gold2);letter-spacing:.04em}
 .pf{box-shadow:0 0 0 1px #8a7046,0 1px 4px #000a}
 .slots>div,.ros div,.itl div{background:#1b1c1f;border:1px solid #3a3222}
 .frow{background:#26272b;border-color:#4f4029}
+/* 부대 편성 번호: 위에서부터 1, 2, 3… */
+.frows{counter-reset:fr}.frow{counter-increment:fr}.frow .fh::before{content:counter(fr);flex:none;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:7px;display:inline-grid;place-items:center;background:#b08d4a;color:#17130c;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}.frow.foff .fh::before{background:#4a4334;color:#d8ccb0}
 .fog{background:#202125;border-color:#5c4a2e}
 .tag{background:#3b3324;border:1px solid #5c4a2e}
 input[type=range]{accent-color:var(--gold)}
