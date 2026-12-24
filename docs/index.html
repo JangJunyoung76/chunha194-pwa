@@ -275,6 +275,7 @@ button{touch-action:manipulation}
 @media(max-width:520px){.trs{grid-template-columns:repeat(3,1fr)}}
 @media(max-height:500px){.trl{max-height:26dvh}.trs{margin-bottom:4px}.trs div{padding:3px 8px}.trr{padding:5px 2px}}
 .tli .inj{font-style:normal;color:#e8a06a}.injt{display:block;color:#c9a27a;font-size:12px;margin:2px 0 4px}
+.gvl{margin:6px 0;padding:8px 10px;border:1px solid #3a3222;border-radius:10px}.gvl label{display:block;margin:6px 0 4px}.gvl label b{color:var(--gold2)}.gvl .hint{margin:8px 0 0}
 .asrs{display:grid;grid-template-columns:28px auto 1fr;gap:10px;align-items:baseline;padding:10px 4px;border-bottom:1px solid #2a2418;font-size:15px}.asrs b{color:var(--gold2);white-space:nowrap}.asrs em{font-style:normal;color:#efe3c4}.asrs small{color:#9a8c70}
 .asrl{max-height:46dvh;overflow:auto;border-top:1px solid #3a3222}.asrl p{margin:0;padding:6px 2px;border-bottom:1px solid #2a2418;font-size:14px}.asrl p small{color:#9a8c70}.asrl p.good{color:var(--gold2)}.asrl p.dim{color:#8a8070}
 .city.dm{opacity:.38}.city.pk{cursor:pointer}.city .pkr{fill:none;stroke:#f2c94c;stroke-width:2.4}.city .pkr2{fill:none;stroke:#f2c94c;stroke-width:1.6;animation:pkp 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
@@ -465,7 +466,7 @@ function addStats(o,lord){const h=hsh(o.n),x=XS[o.n];
   if(o.ls==null)o.ls=x?x[1]:cl(o.w*.55+o.i*.4+((h>>4)%11)-5,10,95);
   if(o.loy==null||isNaN(o.loy))o.loy=!o.l?0:o.l===o.n?100:LOYAL.includes(o.n)?100:LOWLOY[o.n]??(70+((h>>8)%21));return o}
 const rulerOf=l=>S.offs.find(x=>x.n===S.lords[l]?.ruler)||{ch:60};
-function joinL(o,L,by){o.l=L;o.loy=o.n===S.lords[L]?.ruler?100:cl(45+(by?by.ch/4:10)+rulerOf(L).ch/8+rnd(-5,5),30,95)}
+function joinL(o,L,by){delete o.wasR;o.l=L;o.loy=o.n===S.lords[L]?.ruler?100:cl(45+(by?by.ch/4:10)+rulerOf(L).ch/8+rnd(-5,5),30,95)}
 const NAT={'고국천왕':'gog','초고왕':'bak','벌휴':'sil','사섭':'han','구련':'lam'};
 const FX={'관우':{sk:'#b5432f',bd:'long',bl:1},'장비':{sk:'#8a6448',bd:'full',eye:1.5},'유비':{bd:'goatee',ear:1.5},'조조':{bd:'goatee',eye:.6},'황충':{bd:'long',old:1},'엄안':{bd:'full',old:1},'정보':{bd:'goatee',old:1},'황개':{bd:'full',old:1},'유표':{bd:'long',old:1},'마등':{bd:'long'},'허정':{bd:'long',old:1},'장소':{bd:'long',old:1},'괴량':{bd:'goatee',old:1},
  '여포':{bd:'none',hat:'lubu'},'제갈량':{bd:'mus',hat:'lun'},'방통':{bd:'mus'},'사마의':{bd:'goatee',eye:.6},'허저':{bd:'full',eye:1.3},'전위':{bd:'full',eye:1.3},'사섭':{bd:'long',old:1},'을파소':{bd:'goatee',old:1}};
@@ -539,6 +540,9 @@ const C=n=>S.cities[n];
 const citiesOf=l=>Object.values(S.cities).filter(c=>c.o===l);
 const offsIn=c=>S.offs.filter(o=>o.c===c.n&&o.l&&o.l===c.o&&!o.dead);
 const free=n=>S.offs.filter(o=>o.c===n&&!o.l&&!o.dead);
+// 은거한 군주: RETM개월 뒤 함락된 성의 재야로 나온다. 등용 확률은 보통 재야 장수의 절반
+const RETM=6,hireF=(o,f)=>(0.2+o.i/400+o.ch/250)*(f.wasR?.5:1);
+function endRetire(){const now=S.y*12+S.m;for(const o of S.offs)if(o.dead&&o.ret&&now>=o.ret){delete o.ret;o.dead=false;o.l='';o.loy=0;o.done=false;o.wasR=1;S.log.push(`소문: 은거하던 ${j(o.n,'이','가')} ${o.c} 재야에 모습을 드러냈다.`)}}
 const lname=l=>l?(S.lords[l].nm||S.lords[l].ruler+'군'):'공백지';
 const lcol=l=>l?S.lords[l].col:'#8d8676';
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1900)};
@@ -854,13 +858,12 @@ function trnSheet(o,c,pre,lst){fixU(c);const R=ownRoutes(c),ds=Object.keys(R).so
 function itemSheet(c){
   const os=offsIn(c),held=os.flatMap(o=>itemsOf(o).map(it=>[it,o]));
   if(!held.length)return toast('이 성 장수들이 가진 보물이 없다. 탐색으로 숨은 보물을 찾을 수 있다');
-  sheet(`보물 관리 · ${c.n}`,`<div class="itl">${held.map(([it,o])=>`<div><b>${it[0]}</b> · ${it[1]} · ${ibon(it[2])}<small>${o.n} 소지 · ${it[4]}</small></div>`).join('')}</div>
+  sheet(`보물 관리 · ${c.n}`,`<div class="itl">${held.map(([it,o])=>`<div><b>${it[0]}</b> · ${it[1]} · ${ibon(it[2])}<small>${o.n} 소지${S.items[it[0]].nw?' · 새로 찾음':''} · ${it[4]}</small></div>`).join('')}</div>
     <label for="iti">줄 보물</label><select id="iti">${held.map(([it,o])=>`<option value="${it[0]}">${it[0]} (${o.n})</option>`).join('')}</select>
     <label for="ito">받을 장수</label><select id="ito">${sortOffs(os).map(o=>`<option value="${o.n}">${o.n} · 충성 ${S.lords[o.l].ruler===o.n?'군주':o.loy}</option>`).join('')}</select>
-    <p class="hint">보물을 받은 장수는 충성이 크게 오르고, 빼앗긴 장수는 충성이 떨어진다.</p>`,'수여',()=>{
+    <p class="hint">보물을 받은 장수는 충성이 크게 오르고, 빼앗긴 장수는 충성이 떨어진다. ‘새로 찾음’ 보물은 한 번은 충성 감소 없이 줄 수 있다.</p>`,'수여',()=>{
       const n=$('iti').value,to=S.offs.find(x=>x.n===$('ito').value),from=S.offs.find(x=>x.n===S.items[n].o);
-      if(from===to)return toast('이미 그 장수가 가지고 있다');giveItem(n,to);
-      const isR=x=>S.lords[x.l].ruler===x.n;if(!isR(to))to.loy=Math.min(100,to.loy+10);if(from&&!isR(from))from.loy=Math.max(0,from.loy-8);
+      if(from===to)return toast('이미 그 장수가 가지고 있다');moveItem(n,to);
       closeSheet();toast(`${j(to.n,'이','가')} ${j(n,'을','를')} 받았다`);render();save(true)});
 }
 // 보물 설명 창
@@ -956,11 +959,20 @@ function pickOfficer(k){const c=C(sel),os=offsIn(c).filter(o=>!o.done);if(!os.le
   sheet(`${nm} · 수행할 장수`,`<p class="hint">이 명령에는 ${IK[key]||'무력'}이(가) 중요하다. 높은 순으로 보여 준다.</p><div class="ros">${list.map(o=>`<div class="pick" data-pk="${o.n}" role="button" tabindex="0">${face(o,52)}<span><b>${o.n}</b><small>무${o.w} 지${o.i} 정${o.p} 매${o.ch} 통${o.ls}</small></span></div>`).join('')}</div>`);
   $('sh').querySelectorAll('[data-pk]').forEach(d=>{const go=()=>{actor=d.dataset.pk;closeSheet();cmd(k)};d.onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()}})}
 // 탐색 한 번: 보물 → 재야 장수 → 숨은 자금
+// 갓 찾은 보물(nw)은 한 번은 충성 감소 없이 다른 장수에게 줄 수 있다
+function findItem(n,o){giveItem(n,o);S.items[n].nw=1}
+function moveItem(n,to){const st=S.items[n],from=S.offs.find(x=>x.n===st.o),nw=st.nw;if(!to||from===to)return false;giveItem(n,to);
+  const isR=x=>S.lords[x.l]?.ruler===x.n;if(!isR(to))to.loy=Math.min(100,to.loy+10);if(from&&!isR(from)&&!nw)from.loy=Math.max(0,from.loy-8);return true}
+// 찾은 보물을 받을 장수 고르기 [[보물, 찾은 장수, 성]…]
+function givePick(L){return `<div class="gvl">${L.map(([n,on,cn],i)=>{const it=ITEMS.find(x=>x[0]===n),ks=Object.keys(it[2]);
+  return `<label for="gv${i}"><b>${n}</b> <small>${it[1]} · ${ibon(it[2])}</small></label><select id="gv${i}">${sortOffs(offsIn(C(cn))).map(o=>`<option value="${o.n}" ${o.n===on?'selected':''}>${o.n}${o.n===on?' (찾은 장수)':''} · ${ks.map(k=>`${IK[k]} ${o[k]}`).join(' ')} · ${S.lords[o.l].ruler===o.n?'군주':'충성 '+o.loy}</option>`).join('')}</select>`}).join('')}<p class="hint">받을 장수를 고르고 확인을 누른다. 같은 성의 장수에게만 줄 수 있고, 받은 장수는 충성 +10, 찾은 장수의 충성은 줄지 않는다.</p></div>`}
+function giveApply(L){const m=[];L.forEach(([n],i)=>{const to=S.offs.find(x=>x.n===$('gv'+i).value);if(moveItem(n,to))m.push(`${n} → ${to.n}`)});
+  closeSheet();if(m.length){toast(m.join(', '));render();save(true)}}
 function searchOne(o,c){const hid=ITEMS.filter(([n])=>S.items[n]&&S.items[n].c===c.n&&!S.items[n].o);
-  if(hid.length&&Math.random()<0.25+o.i/400){const it=hid[rnd(0,hid.length-1)];giveItem(it[0],o);return {t:'it',name:it[0],msg:`보물 발견! ${o.n}이(가) ${it[0]}을(를) 얻었다 (${ibon(it[2])})`}}
+  if(hid.length&&Math.random()<0.25+o.i/400){const it=hid[rnd(0,hid.length-1)];findItem(it[0],o);return {t:'it',name:it[0],msg:`보물 발견! ${o.n}이(가) ${it[0]}을(를) 얻었다 (${ibon(it[2])})`}}
   const fr=free(c.n);
   if(fr.length){const f=fr[rnd(0,fr.length-1)];
-    if(Math.random()<0.2+o.i/400+o.ch/250){joinL(f,S.pl,o);return {t:'hire',name:f.n,msg:`${j(f.n,'을','를')} 찾아내어 등용했다!`}}
+    if(Math.random()<hireF(o,f)){joinL(f,S.pl,o);return {t:'hire',name:f.n,msg:`${j(f.n,'을','를')} 찾아내어 등용했다!`}}
     return {t:'rej',name:f.n,msg:`${j(f.n,'을','를')} 찾았으나 거절당했다`}}
   if(Math.random()<0.4){const v=rnd(30,120);c.g+=v;return {t:'gold',v,msg:`숨은 자금 금 ${v} 발견`}}
   return {t:'none',msg:'아무것도 찾지 못했다'}}
@@ -997,13 +1009,13 @@ function allSearchSheet(c){const left=x=>offsIn(x).filter(o=>!o.done),n1=left(c)
     closeSheet();const sm=[tot.it.length?`보물 ${tot.it.length}개`:'',tot.hire.length?`등용 ${tot.hire.length}명`:'',tot.gold?`금 ${fmt(tot.gold)}`:''].filter(Boolean).join(' · ')||'성과 없음';
     S.log.push(`전원 탐색 (${R.length}명): ${sm}${tot.it.length?` — 보물 ${tot.it.join(', ')}`:''}${tot.hire.length?` — 등용 ${tot.hire.join(', ')}`:''}`);
     render();save(true);
-    const its=R.filter(([,,r])=>r.t==='it'),row=(ic,lb,v)=>`<div class="asrs"><span>${ic}</span><b>${lb}</b><em>${v}</em></div>`;
+    const its=R.filter(([,,r])=>r.t==='it'),gl=its.map(([cn,on,r])=>[r.name,on,cn]),row=(ic,lb,v)=>`<div class="asrs"><span>${ic}</span><b>${lb}</b><em>${v}</em></div>`;
     sheet(`전원 탐색 결과`,`<p class="hint" style="margin-top:0">${all?`${cs.length}개 성 · `:`${c.n} · `}장수 ${R.length}명 탐색</p>`+
-      (its.length?row('🎁',`보물 ${its.length}개`,its.map(([,on,r])=>`${r.name} <small>(${on})</small>`).join(', ')):'')+
+      (its.length?row('🎁',`보물 ${its.length}개`,its.map(([,on,r])=>`${r.name} <small>(${on})</small>`).join(', '))+givePick(gl):'')+
       (tot.hire.length?row('🧑',`등용 ${tot.hire.length}명`,tot.hire.join(', ')):'')+
       (tot.gold?row('💰','숨은 자금',`금 ${fmt(tot.gold)}`):'')+
       (!its.length&&!tot.hire.length&&!tot.gold?row('·','성과 없음','아무것도 찾지 못했다'):'')+
-      ((tot.rej.length||tot.none)?`<p class="hint">${[tot.rej.length?`등용 거절 ${tot.rej.length}명`:'',tot.none?`빈손 ${tot.none}명`:''].filter(Boolean).join(' · ')}</p>`:''),'확인',()=>closeSheet())})}
+      ((tot.rej.length||tot.none)?`<p class="hint">${[tot.rej.length?`등용 거절 ${tot.rej.length}명`:'',tot.none?`빈손 ${tot.none}명`:''].filter(Boolean).join(' · ')}</p>`:''),'확인',()=>giveApply(gl))})}
 function cmd(k){
   if(!actor)return pickOfficer(k);
   const c=C(sel),o=S.offs.find(x=>x.n===actor);if(!o||o.done){actor=null;return pickOfficer(k)}
@@ -1019,7 +1031,7 @@ function cmd(k){
       const f=+$('dsf').value,g=+$('dsg').value,v=gain(f,g);if(!f&&!g)return toast('나눠 줄 것을 정하라');if(v<1)return toast('양이 너무 적다');
       c.f-=f;c.g-=g;c.lo=Math.min(100,c.lo+v);if(Math.random()<.5)c.pop=Math.round(c.pop*1.002);closeSheet();done(`${o.n}: 식량 ${fmt(f)}·금 ${fmt(g)} 배포 → 민심 +${v} (${c.lo})`)},
       ()=>{const f=+$('dsf').value,g=+$('dsg').value,v=gain(f,g);$('dsi').innerHTML=`예상 민심 <b>+${v}</b> → ${c.lo+v} · 식량 400당 약 1, 금 80당 약 1 (장수 매력·정치가 높을수록 효과가 크다${c.lo>=80?', 민심 80 이상이라 효과 절반':''}) · 한 번에 최대 +25`});}
-  else if(k==='srch')done(searchOne(o,c).msg)
+  else if(k==='srch'){const r=searchOne(o,c);if(r.t!=='it')done(r.msg);else{o.done=true;render();save(true);const L=[[r.name,o.n,c.n]];sheet('보물 발견!',`<p style="margin-top:0">${r.msg}</p>`+givePick(L),'확인',()=>giveApply(L))}}
   else if(k==='con'){const mx=Math.min(Math.floor(c.g/10)*100,5000,Math.floor(c.pop*0.08/100)*100);if(mx<100)return toast(c.g<10?'금이 부족하다':'징병할 인구가 부족하다');
     sheet(`징병 · ${c.n}`,slider('am','병사 (100명당 금 10)',mx,100,Math.min(1000,mx))+`<p class="hint" id="ci"></p>`,'징병',()=>{const a=+$('am').value;if(!a)return;
       fixU(c);c.g-=a/10;c.tr=Math.round(c.tr*c.t/(c.t+a));c.t+=a;c.pop-=a;c.lo=Math.max(0,c.lo-Math.round(a/250));closeSheet();done(`${o.n}: ${fmt(a)}명 징병`)},
@@ -1540,7 +1552,7 @@ function capture(to,L,army,t,tr,log){
   const rem=old?citiesOf(old):[];
   defs.forEach(o=>{const isR=S.lords[old].ruler===o.n;
     if(rem.length&&(isR||Math.random()<0.5)){const d=rem.find(c=>adj(to.n).includes(c.n))||rem[0];o.c=d.n;log.push(`${j(o.n,'이','가')} ${d.n}(으)로 달아났다`)}
-    else if(isR){o.dead=true;dropItems(o,to.n);log.push(`${o.n}이(가) 사로잡혀 은거했다`)}
+    else if(isR){o.dead=true;o.ret=S.y*12+S.m+RETM;dropItems(o,to.n);log.push(`${o.n}이(가) 사로잡혀 은거했다`)}
     else if(Math.random()<(rem.length?0.75:1)*(1-o.loy/110)){joinL(o,L,army[0]);log.push(`${j(o.n,'이','가')} 투항하여 합류했다`)}
     else{o.l='';log.push(`${j(o.n,'이','가')} 재야로 떠났다`)}});
   if(old&&!rem.length){const nm=lname(old);S.lords[old].alive=false;S.offs.filter(o=>o.l===old&&!o.dead).forEach(o=>o.l='');log.push(`${nm} 멸망`);S.log.push(`${nm}이(가) 멸망했다.`)}
@@ -1838,7 +1850,7 @@ async function ai(){
       if(c.g>400&&(c.rm||0)<3&&Math.random()<0.12){c.g-=80;c.rm=(c.rm||0)+1}
       if(c.bt<30&&c.g>200&&adj(c.n).some(n=>isRiv(c.n,n))&&Math.random()<0.2){c.g-=60;c.bt+=rnd(5,9)}
       c.tr=Math.min(100,c.tr+3);if(c.lo<60)c.lo++;
-      if(os.length&&Math.random()<0.08){const f=free(c.n)[0];if(f)joinL(f,L.id,os[0])}
+      if(os.length&&Math.random()<0.08){const f=free(c.n)[0];if(f&&(!f.wasR||Math.random()<.5))joinL(f,L.id,os[0])}
       if(os.length&&Math.random()<0.03){const h=ITEMS.find(([n])=>S.items[n].c===c.n&&!S.items[n].o);if(h){const best=[...os].sort((a,b)=>b.i-a.i)[0];giveItem(h[0],best);S.log.push(`소문: ${lname(L.id)}의 ${j(best.n,'이','가')} ${j(h[0],'을','를')} 손에 넣었다.`)}}
     }}
 }
@@ -1879,9 +1891,9 @@ function runDelegation(){
       else if(k==='tra'){const v=Math.round(o.ls/12+rnd(2,6)),b=c.tr;c.tr=Math.min(100,c.tr+v);r.tr+=c.tr-b}
       else if(k==='mkw'){const t=wpNeed(c);c.g-=100;r.g+=100;const n=Math.round((200+o.p*2+devEf(c.co)/5+rnd(0,40))*DLGW[t][2]);fixU(c);c[t]=(c[t]||0)+n;r[t]+=n}
       else if(k==='srch'){r.sn++;const hid=ITEMS.filter(([n])=>S.items[n]&&S.items[n].c===c.n&&!S.items[n].o);
-        if(hid.length&&Math.random()<0.25+o.i/400){const it=hid[rnd(0,hid.length-1)];giveItem(it[0],o);r.it.push(`${o.n}→${it[0]}`)}
+        if(hid.length&&Math.random()<0.25+o.i/400){const it=hid[rnd(0,hid.length-1)];findItem(it[0],o);r.it.push(`${o.n}→${it[0]}`)}
         else{const fr=free(c.n);
-          if(fr.length&&Math.random()<0.6){const f=fr[rnd(0,fr.length-1)];if(Math.random()<0.2+o.i/400+o.ch/250){joinL(f,S.pl,o);r.hi.push(f.n)}else r.rj.push(f.n)}
+          if(fr.length&&Math.random()<0.6){const f=fr[rnd(0,fr.length-1)];if(Math.random()<hireF(o,f)){joinL(f,S.pl,o);r.hi.push(f.n)}else r.rj.push(f.n)}
           else if(Math.random()<0.5+o.i/400){const v=Math.round(rnd(40,120)*(1+o.i/200)+devEf(c.co)/10);c.g+=v;r.sg+=v}}}
       o.done=true}
     const parts=[['무기',r.wp],['활',r.bw],['연노',r.xb],['말',r.hs],['농업',r.fa],['상업',r.co],['성벽',r.df],['민심',r.lo],['훈련',r.tr]].filter(x=>x[1]>0).map(([n,v])=>`${n} +${v}`);
@@ -1948,6 +1960,7 @@ async function endTurn(){
       else{o.l='';o.loy=0;if(was===S.pl)S.log.push(`<span class=lose>${j(o.n,'이','가')} 불만을 품고 재야로 떠났다.</span>`)}}}
   mkStep();
   S.m++;if(S.m>12){S.m=1;S.y++}
+  endRetire();
   S.offs.forEach(o=>o.done=false);
   homeState();save(true);autoSave();
   if(S.unified&&!S.endShown&&citiesOf(S.pl).length===CITY.length){S.endShown=true;S.over=true;save(true);busy=false;showEnding();return}
