@@ -75,7 +75,7 @@ jobs:
     # 안드로이드 릴리스가 만들어진 뒤, 같은 릴리스에 맥용 .dmg(애플 실리콘·인텔)를 올린다
     needs: build
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

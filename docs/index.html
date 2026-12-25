@@ -254,6 +254,7 @@ h3{color:var(--gold2);letter-spacing:.04em}
 .pf{box-shadow:0 0 0 1px #8a7046,0 1px 4px #000a}
 .slots>div,.ros div,.itl div{background:#1b1c1f;border:1px solid #3a3222}
 .frow{background:#26272b;border-color:#4f4029}
+.ftool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.ftool label{display:flex;align-items:center;gap:8px;margin:0;flex:1 1 220px;white-space:nowrap}.ftool select{flex:1;min-width:0;min-height:40px;margin:0}.ftool button{min-height:40px;padding:0 14px;border-radius:9px;border:1px solid #b08d4a;background:#2a2316;color:var(--gold2);font:inherit;font-size:14px;flex:none}
 /* 부대 편성 번호: 위에서부터 1, 2, 3… */
 .frows{counter-reset:fr}.frow{counter-increment:fr}.frow .fh::before{content:counter(fr);flex:none;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:7px;display:inline-grid;place-items:center;background:#b08d4a;color:#17130c;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}.frow.foff .fh::before{background:#4a4334;color:#d8ccb0}
 .fog{background:#202125;border-color:#5c4a2e}
@@ -930,7 +931,28 @@ function closeSheet(){$('sh').classList.remove('open');$('sh').innerHTML=''}
 $('sh').addEventListener('input',e=>{if(e.target.type==='range'){const o=$('o_'+e.target.id);if(o)o.textContent=fmt(+e.target.value)}if(onIn)onIn()});
 // 장수 1명 = 부대 1개 편성 행
 const FUT=[['b','보병'],['g','궁병'],['x','연노'],['k','기병']],ucap=o=>Math.floor(o.ls*40/100)*100;
-function fRows(offs,c,defs,lock){return `<div class="frows">${offs.map(x=>{const d=defs[x.n]||{on:false,t:APT[x.n]||'b',tr:0},cap=Math.min(ucap(x),Math.floor(c.t/100)*100);
+// 편성 도구: 기본 병종, 전체 선택/해제. save=true면 고른 기본 병종을 다음 출진에도 쓴다
+const wantT=(n,dt)=>dt||APT[n]||'b';
+function fTool(c,save){const cur=save?S.dft||'':'';return `<div class="ftool" data-save="${save?1:''}"><label>기본 병종<select id="frt"><option value="">장수 특기대로</option>${FUT.map(([k,n])=>`<option value="${k}" ${cur===k?'selected':''} ${k==='x'&&(c.xb||0)<100&&cur!=='x'?'disabled':''}>${n}</option>`).join('')}</select></label><button type="button" data-fr="all">전체 선택</button><button type="button" data-fr="none">전체 해제</button></div>`}
+// 체크된 부대에 병종과 병력을 나눈다. fill=true면 성의 병력을 고르게 나누고, 아니면 지금 병력을 유지한다
+function fAssign(fill){const c=rowCtx.c,dt=$('frt').value,R=[...document.querySelectorAll('.frow')],on=R.filter(r=>r.querySelector('.fo').checked),fl=v=>Math.max(0,Math.floor(v/100)*100);
+  const lim={b:Infinity,g:fl(c.bw),x:fl(c.xb||0),k:fl(c.hs)},put=(r,t)=>{const s=r.querySelector('.ft');s.value=t;if(s.value!==t)s.value='b';return s.value};let left=fl(c.t-(rowCtx.extra?rowCtx.extra():0));
+  let keep=on.reduce((a,r)=>a+ +r.querySelector('.fn').value,0);if(!fill&&rowCtx.tot&&rowCtx.tot[0]===keep)keep=rowCtx.tot[1];
+  on.forEach((r,i)=>{const f=r.querySelector('.fn'),cap=+f.max;let tr=Math.min(cap,left,fill?Math.max(100,fl(left/(on.length-i))):+f.value),t=put(r,wantT(r.dataset.o,dt));
+    if(lim[t]<tr){if(lim[t]>=500||lim[t]>=tr*.7)tr=lim[t];else t=put(r,'b')}lim[t]-=tr;left-=tr;f.value=tr});
+  // 장비가 모자라 줄어든 만큼은 다른 부대로 돌린다 (병종만 바꿀 때는 원래 합계까지)
+  const sum=()=>on.reduce((a,r)=>a+ +r.querySelector('.fn').value,0);if(!fill)left=Math.min(left,Math.max(0,keep-sum()));
+  on.forEach(r=>{const f=r.querySelector('.fn'),t=r.querySelector('.ft').value,a=Math.min(+f.max-+f.value,left,lim[t]);if(a>0){f.value=+f.value+a;left-=a;lim[t]-=a}});
+  rowCtx.tot=[sum(),fill?sum():keep];
+  R.filter(r=>!on.includes(r)).forEach(r=>put(r,wantT(r.dataset.o,dt)));
+  const fd=rowCtx.food&&$(rowCtx.food);if(fill&&fd){const t=on.reduce((a,r)=>a+ +r.querySelector('.fn').value,0)+(rowCtx.extra?rowCtx.extra():0);fd.value=Math.max(+fd.value,Math.ceil(t/10/50)*50);const o=$('o_'+fd.id);if(o)o.textContent=fmt(+fd.value)}
+  lastEdited=null;if(onIn)onIn()}
+document.addEventListener('change',e=>{if(e.target.id!=='frt'||!rowCtx)return;if(e.target.closest('.ftool').dataset.save)S.dft=e.target.value;fAssign(false)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fr]');if(!b||!rowCtx)return;const R=[...document.querySelectorAll('.frow')];
+  if(b.dataset.fr==='none'){R.forEach(r=>{const f=r.querySelector('.fo');if(!f.disabled)f.checked=false});lastEdited=null;if(onIn)onIn();return}
+  const sl=11-(rowCtx.sg?rowCtx.sg():0),n=Math.max(1,Math.min(R.length,sl,Math.floor((rowCtx.c.t-(rowCtx.extra?rowCtx.extra():0))/100)));
+  R.forEach((r,i)=>{r.querySelector('.fo').checked=i<n});fAssign(true);toast(n<R.length?`위에서부터 ${n}부대 선택 (공성병기 포함 최대 11부대)`:`${n}부대 모두 선택`)});
+function fRows(offs,c,defs,lock,save){return (offs.length>1?fTool(c,save):'')+`<div class="frows">${offs.map(x=>{const d=defs[x.n]||{on:false,t:APT[x.n]||'b',tr:0},cap=Math.min(ucap(x),Math.floor(c.t/100)*100);
   return `<div class="frow" data-o="${x.n}"><label class="fh"><input type="checkbox" class="fo" ${d.on?'checked':''} ${x===lock?'disabled':''}>${face(x,30)}<b>${x.n}</b><small>무${x.w} 지${x.i} 통${x.ls}${APT[x.n]?` · ${TUN[APT[x.n]]} 능숙`:''} · 한도 ${fmt(ucap(x))}</small></label>
   <div class="fc"><select class="ft">${FUT.filter(([k])=>k!=='x'||(c.xb||0)>=100||d.t==='x').map(([k,n])=>`<option value="${k}" ${d.t===k?'selected':''}>${n}</option>`).join('')}</select><input type="range" class="fn" min="0" max="${cap}" step="100" value="${Math.min(cap,d.tr)}"><output class="fv">${fmt(Math.min(cap,d.tr))}</output></div><div class="fl"></div></div>`}).join('')}</div>`}
 let lastRows=[],rowCtx=null,lastEdited=null;
@@ -948,8 +970,8 @@ function readRows(){clampRows();return lastRows=[...document.querySelectorAll('.
   return{o:S.offs.find(x=>x.n===r.dataset.o),on,t:r.querySelector('.ft').value,tr:+r.querySelector('.fn').value}}).filter(x=>x.on&&x.tr>0)}
 const compOf=us=>{const u={b:0,g:0,k:0,x:0};us.forEach(x=>u[x.t]+=x.tr);return u};
 const rowsCheck=(us,c,extra)=>{const u=compOf(us),t=usum(u)+(extra||0);if(t>c.t)return `병력 ${fmt(t)}명이 성의 병사 ${fmt(c.t)}명보다 많다`;if(u.g>c.bw)return `활이 모자라다 (궁병 ${fmt(u.g)} / 활 ${fmt(c.bw)})`;if(u.x>(c.xb||0))return `연노가 모자라다 (${fmt(u.x)} / ${fmt(c.xb||0)})`;if(u.k>c.hs)return `말이 모자라다 (기병 ${fmt(u.k)} / 말 ${fmt(c.hs)})`;return ''};
-function attackDefs(c,lead,offs){const defs={},used={g:0,x:0,k:0};let left=c.t;
-  offs.forEach((x,i)=>{let t=APT[x.n]||'b';const cap=ucap(x);let tr=x===lead?Math.min(cap,Math.floor(c.t*.5/100)*100):Math.min(cap,1000);
+function attackDefs(c,lead,offs){const dt=offs.length>1?S.dft:'';const defs={},used={g:0,x:0,k:0};let left=c.t;
+  offs.forEach((x,i)=>{let t=wantT(x.n,dt);const cap=ucap(x);let tr=x===lead?Math.min(cap,Math.floor(c.t*.5/100)*100):Math.min(cap,1000);
     const lim={g:c.bw-used.g,x:(c.xb||0)-used.x,k:c.hs-used.k};if(t!=='b'&&lim[t]<tr)t=lim[t]>=500?t:'b';if(t!=='b')tr=Math.min(tr,Math.floor(lim[t]/100)*100);
     defs[x.n]={on:x===lead,t,tr:Math.max(100,tr)};if(x===lead&&t!=='b')used[t]+=tr});return defs}
 const slider=(id,lab,max,step,val)=>`<label for="${id}">${lab}<output id="o_${id}">${fmt(val)}</output></label><input type="range" id="${id}" min="0" max="${max}" step="${step}" value="${val}">`;
@@ -1044,9 +1066,9 @@ function cmd(k){
     if(!ts.length)return toast(all.length?'동맹·정전 중인 세력은 공격할 수 없다':'인접한 적 성이 없다');if(c.t<500)return toast('병력이 500명 이상 필요하다');
     const pre=MPV.atk;delete MPV.atk;if(!pre||!(pre===1||ts.includes(pre)))return mapPick({title:`출진 · 총대장 ${o.n}`,hint:'공격할 적 성을 누르세요',from:c.n,cand:ts,onPick:n=>{MPV.atk=n;cmd('atk')},list:()=>{MPV.atk=1;cmd('atk')}});
     mpAgain=()=>cmd('atk');
-    fixU(c);const offs=[o,...sortOffs(offsIn(c).filter(x=>!x.done&&x!==o))],defs=attackDefs(c,o,offs);rowCtx={c,extra:()=>(($('arm')?+$('arm').value:0)+($('act')?+$('act').value:0))*100};
+    fixU(c);const offs=[o,...sortOffs(offsIn(c).filter(x=>!x.done&&x!==o))],defs=attackDefs(c,o,offs);rowCtx={c,food:'afd',sg:()=>($('arm')&&+$('arm').value?1:0)+($('act')&&+$('act').value?1:0),extra:()=>(($('arm')?+$('arm').value:0)+($('act')?+$('act').value:0))*100};
     sheet(`출진 · 총대장 ${o.n}`,`<label for="tg">공격 목표</label>${ts.length>1?mpBtn:''}<select id="tg">${ts.map(n=>`<option value="${n}" ${n===pre?'selected':''}>${n} · ${lname(C(n).o)} · ${seen(C(n).o)?fmt(C(n).t)+'명':'병력 ?'}${isRiv(c.n,n)?' · 강 건너':''}</option>`).join('')}</select>
-      <label>출진 장수와 부대 (장수 1명이 부대 1개를 맡는다 · 병종과 병력을 정한다 · 부대 병력 한도는 통솔×40)</label>`+fRows(offs,c,defs,o)+
+      <label>출진 장수와 부대 (장수 1명이 부대 1개를 맡는다 · 병종과 병력을 정한다 · 부대 병력 한도는 통솔×40)</label>`+fRows(offs,c,defs,o,true)+
       (c.rm?slider('arm',`충차 (보유 ${c.rm}대, 1대에 병사 100명)`,c.rm,1,Math.min(c.rm,2)):'')+(c.ct?slider('act',`투석기 (보유 ${c.ct}대, 1대에 병사 100명)`,c.ct,1,Math.min(c.ct,2)):'')+
       slider('afd','가져갈 군량',c.f,50,Math.min(c.f,Math.ceil(Math.min(c.t,o.ls*80)/10/50)*50))+
       `<label for="dq">일기토</label><select id="dq"><option value="1">적장에게 일기토를 신청한다</option><option value="0">신청하지 않는다</option></select><label for="alc">연합 공격 (목표에 닿은 다른 아군 성도 함께 출진)</label><select id="alc"><option value="">없음</option></select><p class="hint" id="ai"></p>`,'출진',async()=>{
@@ -1510,14 +1532,14 @@ async function battle(from,to,army,tq,opt={}){
   return{win,log};
 }
 function allySheet(c2,tg,go){fixU(c2);const os=sortOffs(offsIn(c2).filter(x=>!x.done));if(!os.length)return toast(`${c2.n}에 출진할 장수가 없다`);
-  const defs=attackDefs(c2,os[0],os);rowCtx={c:c2,extra:()=>0};
-  sheet(`연합군 편성 · ${c2.n} → ${tg.n}`,`<p class="hint" style="margin-top:0">${c2.n}의 병력 ${fmt(c2.t)} · 훈련도 ${c2.tr}. 연합군은 본대와 한 전장에서 함께 싸우고, 지면 각자 성으로 돌아온다. 장수 1명이 부대 1개를 맡는다.</p>`+fRows(os,c2,defs,null)+slider('al_lf','가져갈 군량',c2.f,50,Math.min(c2.f,Math.ceil(Math.min(c2.t,os[0].ls*80)/10/50)*50))+`<p class="hint" id="li"></p>`,'연합 출진',()=>{
+  const defs=attackDefs(c2,os[0],os);rowCtx={c:c2,food:'al_lf',extra:()=>0};
+  sheet(`연합군 편성 · ${c2.n} → ${tg.n}`,`<p class="hint" style="margin-top:0">${c2.n}의 병력 ${fmt(c2.t)} · 훈련도 ${c2.tr}. 연합군은 본대와 한 전장에서 함께 싸우고, 지면 각자 성으로 돌아온다. 장수 1명이 부대 1개를 맡는다.</p>`+fRows(os,c2,defs,null,true)+slider('al_lf','가져갈 군량',c2.f,50,Math.min(c2.f,Math.ceil(Math.min(c2.t,os[0].ls*80)/10/50)*50))+`<p class="hint" id="li"></p>`,'연합 출진',()=>{
     const us=readRows();if(!us.length)return toast('부대를 하나 이상 편성하라');const err=rowsCheck(us,c2);if(err)return toast(err);
     const u=compOf(us),t=usum(u),fd=+$('al_lf').value;
     if(fd<Math.ceil(t/200))return toast(`군량이 너무 적다 (최소 ${fmt(Math.ceil(t/200))})`);if(isRiv(c2.n,tg.n)&&Math.ceil(t/BOAT)>c2.bt)return toast(`${c2.n}에서 강을 건너려면 선박 ${Math.ceil(t/BOAT)}척이 필요하다 (보유 ${c2.bt}척)`);
     go({c:c2,army:us.map(x=>x.o),u,food:fd,units:us})},
     ()=>{const us=readRows(),u=compOf(us),t=usum(u),err=rowsCheck(us,c2);$('li').innerHTML=`${us.length}부대 · 합계 ${fmt(t)}명 (보 ${fmt(u.b)} · 궁 ${fmt(u.g)}${u.x?` · 연노 ${fmt(u.x)}`:''} · 기 ${fmt(u.k)}) / ${c2.n} 병사 ${fmt(c2.t)}${err?` — <b style="color:var(--red)">${err}</b>`:''} · 군량 ${fmt(+$('al_lf').value)}${isRiv(c2.n,tg.n)?` · 강 건너: 선박 ${Math.ceil(t/BOAT)}척 필요 (보유 ${c2.bt})`:''}`})}
-async function defForm(to,ds0){fixU(to);const tt=to.t,offs=[...ds0].slice(0,10),q0=Math.min(to.ct||0,2);rowCtx={c:to,extra:()=>($('dfq')?+$('dfq').value:0)*100};
+async function defForm(to,ds0){fixU(to);const tt=to.t,offs=[...ds0].slice(0,10),q0=Math.min(to.ct||0,2);rowCtx={c:to,sg:()=>$('dfq')&&+$('dfq').value?1:0,extra:()=>($('dfq')?+$('dfq').value:0)*100};
   const defs={},used={g:0,x:0,k:0},n=Math.max(1,offs.length);let pool=tt;
   offs.forEach(x=>{let t=APT[x.n]||'b';let tr=Math.min(ucap(x),Math.floor(tt/n/100)*100);const lim={g:to.bw-used.g,x:(to.xb||0)-used.x,k:to.hs-used.k};
     if(t==='g'&&(to.xb||0)-used.x>=tr)t='x';if(t!=='b'&&lim[t]<tr)t=lim[t]>=500?t:'b';if(t!=='b'){tr=Math.min(tr,Math.floor(lim[t]/100)*100);used[t]+=tr}defs[x.n]={on:true,t,tr:Math.max(100,tr)}});
